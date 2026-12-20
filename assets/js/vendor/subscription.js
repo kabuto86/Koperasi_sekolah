@@ -196,6 +196,7 @@ bindForm(planForm, 'vendor/subscription/change', function (data) {
     hideModal('plan-modal');
     showToast(wasNone ? T('billing.subscribe_started') : (data.pending_change ? T('billing.change_scheduled') : T('common.saved')), 'success');
     loadSubscription();
+    loadPlanCompare();
 }, function (payload) {
     payload.plan_id = Number(payload.plan_id);
     return payload;
@@ -212,4 +213,23 @@ document.getElementById('btn-cancel-change').addEventListener('click', function 
     });
 });
 
+// Perbandingan pelan: apa yang termasuk dalam setiap pelan & add-on yang dibeli berasingan
+function loadPlanCompare() {
+    Api.get('vendor/subscription/plans').then(function (res) {
+        if (!res.ok) {
+            return;
+        }
+        var addons = res.data.addons.map(function (addon) {
+            return {
+                code: addon.code,
+                name: addon.names[currentLang()] || addon.names.ms,
+                price_monthly: addon.price_monthly,
+                price_yearly: addon.price_yearly
+            };
+        });
+        renderPlanCompare(res.data.plans, addons, res.data.current_plan_id);
+    });
+}
+
 loadSubscription();
+loadPlanCompare();

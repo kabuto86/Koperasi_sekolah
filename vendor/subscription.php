@@ -6,7 +6,7 @@ $pageTitle = t('menu.subscription');
 $activeMenu = 'menu.subscription';
 $subNavGroup = 'billing';
 $subNavActive = 'vendor/subscription.php';
-$pageScripts = [View::asset('js/vendor/subscription.js')];
+$pageScripts = [View::asset('js/plan-compare.js'), View::asset('js/vendor/subscription.js')];
 require __DIR__ . '/_layout/header.php';
 ?>
 <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 d-none" id="unpaid-alert" role="status">
@@ -103,6 +103,8 @@ require __DIR__ . '/_layout/header.php';
     </div>
 </div>
 </div>
+
+<?php require APP_ROOT . '/partials/plan-compare.php'; ?>
 
 <div class="modal fade" id="plan-modal" tabindex="-1" aria-labelledby="plan-title" aria-hidden="true">
     <div class="modal-dialog modal-lg">

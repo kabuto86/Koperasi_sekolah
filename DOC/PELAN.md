@@ -921,6 +921,13 @@ cash_reminder = parent_name, child_name, short_code, expires_on, school_name.
   *"Koperasi ditutup sementara"*; data kekal; vendor_admin boleh log masuk untuk bayar sahaja
 - Trial (lalai 14 hari, owner set)
 - Had pelan dikuatkuasakan dalam job simpan (`PlanLimit`), bukan hanya UI
+- **Pelan hanya berbeza harga & had** (koperasi, produk semua koperasi, kakitangan). **Semua pelan mendapat semua 18 modul teras**
+  (PELAN 5.2, termasuk POS & laporan). Modul add-on (5.3) & template premium **tidak termasuk** dalam mana-mana pelan — dilanggan per
+  koperasi. `features_json` hanya teks pemasaran bebas, bukan kawalan akses — jangan senaraikan modul teras sebagai kelebihan pelan
+  (keputusan pengguna 20 Dis 2026)
+- **Jadual perbandingan pelan** (`partials/plan-compare.php` + `assets/js/plan-compare.js`) di owner → Pelan langganan dan vendor →
+  Langganan & bil: harga, had, 18 modul teras ✔ semua pelan (senarai dari `vendor/_layout/menu.php`), add-on aktif + harga per koperasi,
+  ciri. Vendor: `vendor/subscription/plans` kini memulangkan `addons` (kod, nama 4 bahasa, harga). Migrasi 012 membetulkan teks ciri lalai
 - Invois ialah snapshot — perubahan harga tidak mengubah invois lama
 
 **Pelaksanaan B12:**

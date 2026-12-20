@@ -5,7 +5,7 @@ require __DIR__ . '/../core/bootstrap.php';
 $pageTitle = t('menu.plans');
 $activeMenu = 'menu.plans';
 $pageActions = [['id' => 'btn-add-plan', 'label' => t('plan.add'), 'icon' => 'bi-plus-lg']];
-$pageScripts = [View::asset('js/owner/plans.js')];
+$pageScripts = [View::asset('js/plan-compare.js'), View::asset('js/owner/plans.js')];
 require __DIR__ . '/_layout/header.php';
 ?>
 <div class="card border-0 shadow-sm">
@@ -27,6 +27,8 @@ require __DIR__ . '/_layout/header.php';
     </div>
 </div>
 <p class="small text-body-secondary mt-2"><?= e(t('plan.limit_help')) ?></p>
+
+<?php require APP_ROOT . '/partials/plan-compare.php'; ?>
 
 <div class="modal fade" id="plan-modal" tabindex="-1" aria-labelledby="plan-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg">
