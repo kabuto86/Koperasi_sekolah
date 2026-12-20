@@ -1,21 +1,26 @@
 // Pelan langganan — CRUD
 
 var planForm = document.getElementById('plan-form');
+var planModules = []; // katalog modul (owner/modules/list) — kotak semak "Modul termasuk dalam pelan" (W8)
 
 function loadPlans() {
-    tableLoading('plans-body', 7);
+    tableLoading('plans-body', 8);
     Promise.all([Api.get('owner/plans/list'), Api.get('owner/modules/list')]).then(function (results) {
         var res = results[0];
         if (!res.ok) {
             showToast(res.error, 'danger');
             return;
         }
-        renderCompare(res.data, results[1].ok ? results[1].data : []);
+        planModules = (results[1].ok ? results[1].data : []).filter(function (module) {
+            return !module.is_core;
+        });
+        renderCompare(res.data, planModules);
         renderTable('plans-body', res.data, [
             { render: function (row) { return createStack(row.name, row.code); } },
             { className: 'text-end', render: function (row) { return formatRM(row.price_monthly); } },
             { className: 'text-end', render: function (row) { return formatRM(row.price_yearly); } },
             { render: function (row) { return planLimits(row); } },
+            { render: function (row) { return planModuleList(row); } },
             { key: 'vendor_count', className: 'text-center' },
             { render: function (row) { return activeBadge(row.is_active); } },
             { className: 'text-end text-nowrap', render: function (row) { return planActions(row); } }
@@ -23,19 +28,50 @@ function loadPlans() {
     });
 }
 
-// Perbandingan: pelan aktif sahaja; add-on = modul aktif bukan teras (harga per koperasi)
+function moduleName(module) {
+    return module.names[currentLang()] || module.names.ms;
+}
+
+// Perbandingan: pelan aktif sahaja; modul aktif = termasuk dalam pelan (module_codes) atau add-on per koperasi
 function renderCompare(plans, modules) {
     var addons = modules.filter(function (module) {
-        return module.is_active && !module.is_core;
+        return module.is_active;
     }).map(function (module) {
-        return {
-            code: module.code,
-            name: module.names[currentLang()] || module.names.ms,
-            price_monthly: module.price_monthly,
-            price_yearly: module.price_yearly
-        };
+        return { code: module.code, names: module.names, price_monthly: module.price_monthly, price_yearly: module.price_yearly };
     });
     renderPlanCompare(plans.filter(function (plan) { return plan.is_active; }), addons, null);
+}
+
+// Lajur "Modul termasuk": nama modul, atau "Tiada"
+function planModuleList(plan) {
+    var names = planModules.filter(function (module) {
+        return plan.module_codes.indexOf(module.code) !== -1;
+    }).map(moduleName);
+    return createEl('span', names.length ? 'small' : 'small text-body-secondary', names.length ? names.join(', ') : T('plan.modules_none'));
+}
+
+// Kotak semak modul dalam borang pelan
+function renderPlanModuleChecks(selected) {
+    var wrap = document.getElementById('plan-modules');
+    wrap.textContent = '';
+    planModules.forEach(function (module) {
+        var col = createEl('div', 'col-sm-6 col-lg-4');
+        var check = createEl('div', 'form-check');
+        var input = createEl('input', 'form-check-input js-plan-module');
+        input.type = 'checkbox';
+        input.id = 'plan-module-' + module.code;
+        input.value = module.code;
+        input.checked = selected.indexOf(module.code) !== -1;
+        var label = createEl('label', 'form-check-label', moduleName(module));
+        label.htmlFor = input.id;
+        if (!module.is_active) {
+            label.appendChild(createEl('span', 'text-body-secondary small ms-1', '(' + T('common.inactive') + ')'));
+        }
+        check.appendChild(input);
+        check.appendChild(label);
+        col.appendChild(check);
+        wrap.appendChild(col);
+    });
 }
 
 function limitText(value) {
@@ -64,6 +100,7 @@ function planActions(plan) {
 function openPlanForm(plan) {
     document.getElementById('plan-modal-title').textContent = plan ? T('plan.edit') : T('plan.add');
     fillForm(planForm, plan || { is_active: true, sort_order: 0, features: [] });
+    renderPlanModuleChecks(plan ? plan.module_codes : []);
     updateYearlyHint();
     showModal('plan-modal');
 }
@@ -108,6 +145,9 @@ bindForm(planForm, 'owner/plans/save', function () {
     loadPlans();
 }, function (payload) {
     payload.id = payload.id ? Number(payload.id) : null;
+    payload.module_codes = Array.prototype.map.call(planForm.querySelectorAll('.js-plan-module:checked'), function (input) {
+        return input.value;
+    });
     return payload;
 });
 

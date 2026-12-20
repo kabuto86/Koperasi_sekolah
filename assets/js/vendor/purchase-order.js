@@ -270,7 +270,7 @@ document.getElementById('btn-cancel-po').addEventListener('click', function () {
 });
 
 // PO milik satu koperasi: tukar koperasi → kembali ke senarai
-onCooperativeReady(function (coop) {
+onModuleReady(function (coop) {
     if (poState.loadedCoopId !== null && poState.loadedCoopId !== coop.id) {
         window.location.href = pageUrl('vendor/purchase-orders.php');
         return;

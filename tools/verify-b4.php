@@ -83,7 +83,10 @@ foreach ($tables as $table) {
 }
 $filesBefore = uploadFiles();
 clearTestLocks();
-alignSeedPeriods();
+$periods = alignSeedPeriods();
+// W8: Pembekal & PO kini modul — VENDOR02 (Asas) diberi add-on untuk koperasi 2 supaya ujian pengasingan V02 ↔ V01 menguji 404 sebenar
+Database::execute("INSERT INTO cooperative_modules (vendor_id, cooperative_id, module_id, status, started_at, ends_at)
+                   SELECT 2, 2, id, 'active', CURDATE(), ? FROM modules WHERE code = 'suppliers'", [$periods[2][1]]);
 
 try {
     $v1 = vendorLogin($base, 'ahmad@niagasekolah.my');     // VENDOR01 admin — koperasi 1
@@ -349,7 +352,8 @@ try {
     $dash2 = $v2->get('vendor/dashboard/summary', ['cooperative_id' => 2]);
     check('Pengumuman draf sasaran V02 belum dipapar; stok rendah Chung Hwa (produk 8)', ok($dash2) && count($dash2['data']['announcements']) === 2
         && $dash2['data']['low_stock'][0]['product_id'] === 8);
-    check('modules/active koperasi 3 (V02) = clearance', $v2->get('vendor/modules/active', ['cooperative_id' => 3])['data']['modules'] === ['clearance']);
+    check('modules/active koperasi 3 (V02) = clearance + add-on POS & Promosi (W8)',
+        $v2->get('vendor/modules/active', ['cooperative_id' => 3])['data']['modules'] === ['clearance', 'pos', 'promotions']);
     check('V01 modules/active koperasi 3 → 404', $v1->getStatus('vendor/modules/active.php?cooperative_id=3') === 404);
     $actions = array_column(Database::fetchAll("SELECT DISTINCT action FROM activity_logs WHERE vendor_id = 1"), 'action');
     $expected = ['cooperative_save', 'product_save', 'stock_in', 'stock_adjust', 'supplier_save', 'po_save', 'po_receive', 'po_cancel', 'stocktake_complete'];

@@ -191,6 +191,17 @@ CREATE TABLE modules (
     UNIQUE KEY uq_modules_code (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Modul yang termasuk dalam harga pelan (W8) — owner tanda di owner/plans.php. Modul lain dilanggan sebagai add-on per koperasi.
+CREATE TABLE plan_modules (
+    plan_id     INT UNSIGNED NOT NULL,
+    module_id   INT UNSIGNED NOT NULL,
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (plan_id, module_id),
+    KEY idx_plan_modules_module (module_id),
+    CONSTRAINT fk_plan_modules_plan FOREIGN KEY (plan_id) REFERENCES plans (id) ON DELETE CASCADE,
+    CONSTRAINT fk_plan_modules_module FOREIGN KEY (module_id) REFERENCES modules (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE templates (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
     code           VARCHAR(40)  NOT NULL,

@@ -2,6 +2,7 @@
 // Promosi asas — kupon, diskaun peratus/tetap, tempoh (PELAN 5.2 modul 13)
 require __DIR__ . '/../core/bootstrap.php';
 
+$moduleCode = 'promotions'; // modul pilihan pelan / add-on (W8)
 $pageTitle = t('menu.promotions');
 $activeMenu = 'menu.promotions';
 $pageActions = [['id' => 'btn-add-promo', 'label' => t('promo.add'), 'icon' => 'bi-plus-lg']];

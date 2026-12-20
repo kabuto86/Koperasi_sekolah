@@ -3,7 +3,8 @@
 // (subscription_items item_type template). Koperasi sudah disahkan oleh pemanggil (VendorAuth::requireCooperative).
 class AddonItems
 {
-    // ['item_type', 'id', 'code', 'name', 'price', 'owned'] atau null (tiada / tidak aktif / template percuma)
+    // ['item_type', 'id', 'code', 'name', 'price', 'owned', 'included'] atau null (tiada / tidak aktif / template percuma).
+    // included = modul termasuk dalam pelan semasa vendor (W8) — tidak dijual sebagai add-on
     public static function resolve($vendorId, array $cooperative, $itemType, $code, $cycle)
     {
         $code = (string) $code;
@@ -19,6 +20,7 @@ class AddonItems
                 'name'      => Invoices::moduleName($module['code']),
                 'price'     => Subscriptions::cyclePrice($module, $cycle),
                 'owned'     => ModuleAccess::has($vendorId, $cooperative['id'], $module['code']),
+                'included'  => in_array($module['code'], ModuleAccess::planCodes($vendorId), true),
             ];
         }
         if ($itemType === 'template') {
@@ -33,6 +35,7 @@ class AddonItems
                 'name'      => $template['name'],
                 'price'     => Subscriptions::cyclePrice($template, $cycle),
                 'owned'     => self::templateSubscribed($vendorId, $cooperative['id'], $template['id']),
+                'included'  => false,
             ];
         }
         return null;

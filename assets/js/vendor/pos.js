@@ -40,7 +40,7 @@ function lineLabel(name, variantLabel) {
 // ---------- Langkah: log masuk → syif → jualan ----------
 
 function showStep(step) {
-    ['loading', 'login', 'shift', 'sale'].forEach(function (name) {
+    ['loading', 'locked', 'login', 'shift', 'sale'].forEach(function (name) {
         byId('pos-' + name).classList.toggle('d-none', name !== step);
     });
     var cashier = pos.session && pos.session.cashier;
@@ -52,7 +52,25 @@ function showStep(step) {
 function loadSession() {
     stopPolling();
     showStep('loading');
-    Api.get('vendor/pos/session', withCoop()).then(function (res) {
+    // Modul POS: termasuk dalam pelan atau add-on koperasi ini (W8). Pelayan tetap menolak setiap endpoint POS tanpa modul
+    Api.get('vendor/modules/active', withCoop()).then(function (active) {
+        if (!active.ok) {
+            showToast(active.error, 'danger');
+            return null;
+        }
+        if (active.data.modules.indexOf('pos') === -1) {
+            showStep('locked');
+            return null;
+        }
+        return Api.get('vendor/pos/session', withCoop());
+    }).then(function (res) {
+        if (res === null) {
+            return;
+        }
+        if (!res.ok && res.module_locked) {
+            showStep('locked');
+            return;
+        }
         if (!res.ok) {
             showToast(res.error, 'danger');
             return;

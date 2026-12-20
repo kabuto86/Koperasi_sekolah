@@ -2,6 +2,11 @@
 
 var storeState = { catalog: null, pending: null, highlight: queryParam('module') };
 var ADDON_ICONS = JSON.parse(document.getElementById('module-cards').getAttribute('data-icons') || '{}');
+var ADDON_PAGES = JSON.parse(document.getElementById('module-cards').getAttribute('data-pages') || '{}');
+
+function openModuleLink(code) {
+    return createIconLinkText(ADDON_PAGES[code] || pageUrl('vendor/addons/' + code + '.php'), 'bi-box-arrow-up-right', T('addon.open'), 'btn-outline-secondary');
+}
 
 function loadCatalog(coop) {
     document.getElementById('store-coop').textContent = T('common.current_cooperative', { name: coop.school_name });
@@ -34,9 +39,12 @@ function moduleAction(module, data) {
             openQuote('module', module.code);
         });
     }
+    if (module.status === 'included') {
+        return openModuleLink(module.code); // termasuk dalam pelan (W8) — tiada langgan / henti
+    }
     if (module.status === 'active') {
         var wrap = createEl('div', 'd-flex flex-wrap gap-1');
-        wrap.appendChild(createIconLinkText(pageUrl('vendor/addons/' + module.code + '.php'), 'bi-box-arrow-up-right', T('addon.open'), 'btn-outline-secondary'));
+        wrap.appendChild(openModuleLink(module.code));
         wrap.appendChild(createButton(T('addon.stop'), 'btn-outline-danger', null, function () {
             setCancel(module, false, data);
         }));
@@ -68,7 +76,7 @@ function renderModules(data) {
         title.appendChild(statusBadge(module.status, 'addon.status'));
         text.appendChild(title);
         text.appendChild(createEl('p', 'small text-body-secondary mb-2', T('addon.desc.' + module.code)));
-        text.appendChild(createEl('div', 'fw-semibold', priceLine(module, data.billing_cycle)));
+        text.appendChild(createEl('div', 'fw-semibold', module.status === 'included' ? T('addon.included_note') : priceLine(module, data.billing_cycle)));
         if (module.status === 'cancelling') {
             text.appendChild(createEl('div', 'small text-warning-emphasis', T('addon.ends_on', { date: formatDate(data.current_period_end + 'T00:00:00+08:00') })));
         } else if (module.started_at) {

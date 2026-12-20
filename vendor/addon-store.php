@@ -8,15 +8,26 @@ $subNavGroup = 'billing';
 $subNavActive = 'vendor/addon-store.php';
 $pageScripts = [View::asset('js/vendor/addon-store.js')];
 $addonIcons = [];
+$addonPages = []; // halaman "Buka" setiap modul
 foreach (require __DIR__ . '/_layout/addons.php' as $addon) {
     $addonIcons[$addon['code']] = $addon['icon'];
+    $addonPages[$addon['code']] = View::url('vendor/addons/' . $addon['code'] . '.php');
+}
+// Modul pilihan dalam menu utama (POS, Pembekal, Promosi — W8)
+foreach (require __DIR__ . '/_layout/menu.php' as $menuSection) {
+    foreach ($menuSection['items'] as $menuItem) {
+        if (!empty($menuItem['module'])) {
+            $addonIcons[$menuItem['module']] = $menuItem['icon'];
+            $addonPages[$menuItem['module']] = View::url($menuItem['url']);
+        }
+    }
 }
 require __DIR__ . '/_layout/header.php';
 ?>
 <p class="small text-body-secondary"><i class="bi bi-building" aria-hidden="true"></i> <span id="store-coop"></span> · <?= e(t('addon.per_coop_note')) ?></p>
 
 <h2 class="h6 text-uppercase text-body-secondary mb-2"><?= e(t('addon.modules_title')) ?></h2>
-<div class="row g-3 mb-4" id="module-cards" data-icons="<?= e(json_encode($addonIcons)) ?>"></div>
+<div class="row g-3 mb-4" id="module-cards" data-icons="<?= e(json_encode($addonIcons)) ?>" data-pages="<?= e(json_encode($addonPages)) ?>"></div>
 
 <h2 class="h6 text-uppercase text-body-secondary mb-2"><?= e(t('addon.templates_title')) ?></h2>
 <div class="row g-3" id="template-cards"></div>

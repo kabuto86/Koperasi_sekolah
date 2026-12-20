@@ -126,9 +126,9 @@ INSERT INTO translations (language_code, translation_key, value) VALUES
 -- ---------------------------------------------------------------------
 
 INSERT INTO plans (id, code, name, price_monthly, price_yearly, max_cooperatives, max_products, max_staff, features_json, is_active, sort_order) VALUES
-(1, 'ASAS',    'Asas',    4900,  49000,  2,    300,  3,    '["Semua modul teras termasuk","Sesuai untuk 1–2 sekolah"]', 1, 1),
-(2, 'PRO',     'Pro',     9900,  99000,  5,    2000, 10,   '["Semua dalam Asas","Had lebih tinggi untuk vendor yang berkembang"]', 1, 2),
-(3, 'PREMIUM', 'Premium', 19900, 199000, NULL, NULL, NULL, '["Semua dalam Pro","Koperasi, produk & kakitangan tanpa had","Sokongan keutamaan"]', 1, 3);
+(1, 'ASAS',    'Asas',    4900,  49000,  2,    300,  3,    '["Modul asas termasuk (kedai, pesanan, inventori, laporan)","POS, Pembekal & Promosi sebagai add-on","Sesuai untuk 1–2 sekolah"]', 1, 1),
+(2, 'PRO',     'Pro',     9900,  99000,  5,    2000, 10,   '["Semua dalam Asas","POS kaunter & Promosi termasuk","Had lebih tinggi untuk vendor yang berkembang"]', 1, 2),
+(3, 'PREMIUM', 'Premium', 19900, 199000, NULL, NULL, NULL, '["Semua dalam Pro","Pembekal & PO termasuk","Koperasi, produk & kakitangan tanpa had","Sokongan keutamaan"]', 1, 3);
 
 INSERT INTO plan_coop_tiers (id, plan_id, from_coop, to_coop, price_monthly, price_yearly) VALUES
 (1, 1, 2, NULL, 4900, 49000),
@@ -144,7 +144,15 @@ INSERT INTO modules (id, code, name_key, description_key, price_monthly, price_y
 (5, 'mobile_app',      'module.mobile_app',      'module.mobile_app.description',      3000, 30000, 0, 1, 5),
 (6, 'whatsapp_sms',    'module.whatsapp_sms',    'module.whatsapp_sms.description',    2500, 25000, 0, 1, 6),
 (7, 'advanced_report', 'module.advanced_report', 'module.advanced_report.description', 2000, 20000, 0, 1, 7),
-(8, 'membership',      'module.membership',      'module.membership.description',      3000, 30000, 0, 0, 8);
+(8, 'membership',      'module.membership',      'module.membership.description',      3000, 30000, 0, 0, 8),
+(9, 'pos',             'module.pos',             'module.pos.description',             2500, 25000, 0, 1, 9),
+(10, 'suppliers',      'module.suppliers',       'module.suppliers.description',       1000, 10000, 0, 1, 10),
+(11, 'promotions',     'module.promotions',      'module.promotions.description',      1000, 10000, 0, 1, 11);
+
+-- Modul termasuk dalam pelan (W8, owner boleh ubah): Asas tiada; Pro = POS + Promosi; Premium = POS + Pembekal + Promosi
+INSERT INTO plan_modules (plan_id, module_id) VALUES
+(2, 9), (2, 11),
+(3, 9), (3, 10), (3, 11);
 
 INSERT INTO templates (id, code, name, description, folder, preview_image, price_monthly, price_yearly, is_free, is_active) VALUES
 (1, 'template1', 'Template 1 — Asas',   'Ringkas, mobile-first, navbar bawah.', 'templates/template1', 'assets/img/templates/template1.jpg', 0,    0,     1, 1),
@@ -188,14 +196,23 @@ INSERT INTO subscription_items (id, vendor_id, subscription_id, item_type, coope
 (3, 1, 1, 'module',      1, 4, 20000, '2026-01-06'),
 (4, 1, 1, 'module',      1, 6, 25000, '2026-01-06'),
 (5, 2, 2, 'cooperative', 3, NULL, 4900, '2026-02-14'),
-(6, 2, 2, 'module',      3, 2, 1000,  '2026-02-14');
+(6, 2, 2, 'module',      3, 2, 1000,  '2026-02-14'),
+-- W8: modul pilihan yang tiada dalam pelan dilanggan sebagai add-on (V01 Pro → Pembekal; V02 Asas → POS & Promosi)
+(7, 1, 1, 'module',      1, 10, 10000, '2026-01-06'),
+(8, 2, 2, 'module',      2, 9, 2500,  '2026-02-11'),
+(9, 2, 2, 'module',      3, 9, 2500,  '2026-02-14'),
+(10, 2, 2, 'module',     3, 11, 1000, '2026-02-14');
 
 INSERT INTO cooperative_modules (vendor_id, cooperative_id, module_id, status, started_at, ends_at) VALUES
 (1, 1, 1, 'active', '2026-01-06', '2027-01-04'),
 (1, 1, 3, 'active', '2026-01-06', '2027-01-04'),
 (1, 1, 4, 'active', '2026-01-06', '2027-01-04'),
 (1, 1, 6, 'active', '2026-01-06', '2027-01-04'),
-(2, 3, 2, 'active', '2026-02-14', '2026-11-10');
+(1, 1, 10, 'active', '2026-01-06', '2027-01-04'),
+(2, 3, 2, 'active', '2026-02-14', '2026-11-10'),
+(2, 2, 9, 'active', '2026-02-11', '2026-11-10'),
+(2, 3, 9, 'active', '2026-02-14', '2026-11-10'),
+(2, 3, 11, 'active', '2026-02-14', '2026-11-10');
 
 -- Invois langganan contoh (B12) — snapshot: penerangan & harga disalin. INV-{tahun}-{0001} dari pembilang invoice_seq_{tahun}
 INSERT INTO invoices (id, vendor_id, invoice_no, period_start, period_end, subtotal, sst_rate, tax, total, status, issued_at, due_at, paid_at, created_at) VALUES

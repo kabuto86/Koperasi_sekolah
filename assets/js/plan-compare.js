@@ -1,6 +1,7 @@
 // Jadual perbandingan pelan (partials/plan-compare.php) — dipakai owner/plans.js & vendor/subscription.js.
-// plans  : [{ id, name, code, price_monthly, price_yearly, max_cooperatives, max_products, max_staff, features[] }] (aktif sahaja)
-// addons : [{ code, name, price_monthly, price_yearly }] — modul add-on aktif, harga per koperasi (sama untuk semua pelan)
+// plans  : [{ id, name, code, price_monthly, price_yearly, max_cooperatives, max_products, max_staff, features[], module_codes[] }] (aktif sahaja)
+// addons : [{ code, names{ms,en,zh,ta}, price_monthly, price_yearly }] — modul aktif katalog: ✔ jika dalam module_codes pelan,
+//          jika tidak add-on dengan harga per koperasi (W8)
 // currentPlanId : pelan vendor semasa (ditanda), atau null
 
 function renderPlanCompare(plans, addons, currentPlanId) {
@@ -57,25 +58,23 @@ function renderPlanCompare(plans, addons, currentPlanId) {
         });
     });
 
-    // Modul teras — ✔ dalam setiap pelan
+    // Modul asas — ✔ dalam setiap pelan
     planCompareSection(tbody, T('plan_compare.section_core', { n: coreModules.length }), columns);
     coreModules.forEach(function (key) {
         planCompareRow(tbody, T(key), plans, function () {
-            var wrap = createEl('span', 'text-success');
-            var icon = createEl('i', 'bi bi-check-circle-fill');
-            icon.setAttribute('aria-hidden', 'true');
-            wrap.appendChild(icon);
-            wrap.appendChild(createEl('span', 'visually-hidden', T('billing.in_plan')));
-            return wrap;
+            return planCompareCheck(false);
         });
     });
 
-    // Modul add-on — harga sama untuk semua pelan, satu sel merentas lajur pelan
+    // Modul pilihan — ✔ Termasuk jika owner menandanya dalam pelan; jika tidak, add-on per koperasi
     planCompareSection(tbody, T('plan_compare.section_addons'), columns);
     addons.forEach(function (addon) {
-        planCompareSpanRow(tbody, addon.name, plans.length, T('plan_compare.addon_price', {
-            monthly: formatRM(addon.price_monthly), yearly: formatRM(addon.price_yearly)
-        }));
+        planCompareRow(tbody, addon.names[currentLang()] || addon.names.ms, plans, function (plan) {
+            if ((plan.module_codes || []).indexOf(addon.code) !== -1) {
+                return planCompareCheck(true);
+            }
+            return createEl('span', 'small text-body-secondary', T('plan_compare.addon_price', { monthly: formatRM(addon.price_monthly) }));
+        });
     });
     planCompareSpanRow(tbody, T('plan_compare.template_premium'), plans.length, T('plan_compare.template_premium_note'));
 
@@ -95,6 +94,16 @@ function renderPlanCompare(plans, addons, currentPlanId) {
             row.appendChild(cell);
         });
     }
+}
+
+// ✔ (withText = papar perkataan "Termasuk" — modul pilihan; modul asas ikon sahaja)
+function planCompareCheck(withText) {
+    var wrap = createEl('span', 'text-success fw-semibold small');
+    var icon = createEl('i', 'bi bi-check-circle-fill');
+    icon.setAttribute('aria-hidden', 'true');
+    wrap.appendChild(icon);
+    wrap.appendChild(createEl('span', withText ? 'ms-1' : 'visually-hidden', T('billing.in_plan')));
+    return wrap;
 }
 
 function planCompareTh(scope, text) {

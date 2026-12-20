@@ -187,6 +187,7 @@ var BADGE_COLORS = {
     'payment.record.failed': 'text-bg-danger',
     'payment.record.refunded': 'text-bg-secondary',
     'addon.status.active': 'text-bg-success',
+    'addon.status.included': 'text-bg-success',
     'addon.status.cancelling': 'text-bg-warning',
     'addon.status.available': 'text-bg-light border',
     'addon.status.unavailable': 'text-bg-secondary',

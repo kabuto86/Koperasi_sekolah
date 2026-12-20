@@ -34,6 +34,7 @@ class ListPlansJob
             'is_active'        => (bool) $row['is_active'],
             'sort_order'       => (int) $row['sort_order'],
             'vendor_count'     => (int) $row['vendor_count'],
+            'module_codes'     => PlanModules::codes($row['id']), // modul termasuk dalam pelan (W8)
         ];
     }
 

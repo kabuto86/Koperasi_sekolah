@@ -94,12 +94,17 @@ putenv('KOPERASI_GATEWAY_TEST_URL=' . $fakeBase);
 
 $tables = ['orders', 'order_items', 'order_status_logs', 'order_pickups', 'order_pickup_items', 'stock_levels', 'stock_movements', 'carts',
     'cart_items', 'promotions', 'payments', 'webhook_logs', 'cooperative_gateways', 'cooperative_settings', 'activity_logs', 'email_queue',
-    'pos_shifts', 'vendor_users', 'login_attempts', 'rate_limits', 'payment_gateways'];
+    'pos_shifts', 'vendor_users', 'login_attempts', 'rate_limits', 'payment_gateways', 'subscriptions', 'cooperative_modules'];
 $snapshot = [];
 foreach ($tables as $table) {
     $snapshot[$table] = Database::fetchAll("SELECT * FROM $table");
 }
 clearTestLocks();
+// W8: POS & Promosi ialah modul — V02 (Asas) ada add-on POS koperasi 2 & 3 + Promosi koperasi 3 (seed); tambah Promosi koperasi 2
+// supaya semakan pengurus koperasi 2 → 200 kekal. Tempoh seed dialih relatif kepada hari ini (modul tidak tamat)
+$periods = alignSeedPeriods();
+Database::execute("INSERT INTO cooperative_modules (vendor_id, cooperative_id, module_id, status, started_at, ends_at)
+                   SELECT 2, 2, id, 'active', CURDATE(), ? FROM modules WHERE code = 'promotions'", [$periods[2][1]]);
 Database::execute("DELETE FROM rate_limits WHERE bucket_key LIKE 'pos_%'");
 Database::execute('DELETE FROM cart_items');
 Database::execute('DELETE FROM carts');

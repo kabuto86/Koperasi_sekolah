@@ -6,7 +6,7 @@
 
 **Status keseluruhan:** **Peringkat 2b siap** (W1–W6) — semua bahagian web lengkap; yang tinggal hanya apps Flutter (F1–F4) · **Peringkat 1 siap** (U1–U7) · **Peringkat 2 siap** (B1–B15) — skema & core (B1), auth sebenar (B2), panel owner (B3), katalog & inventori vendor (B4), kit sekolah (B5), store ibu bapa: anak, katalog, kit, troli (B6), checkout tunai, pesanan & queue e-mel (B7), payment gateway + webhook (B8), pesanan vendor & serah barang (B9), POS kaunter & promosi (B10), refund & laporan (B11), langganan & invois vendor + cron (B12), modul add-on (B13), terjemahan & pengerasan keselamatan (B14), API token apps Flutter & push (B15) — **semua laluan web sebenar, mock dibuang; API apps sedia ([API.md](API.md))**
 **Peringkat 2b — Web lengkap** (W1–W6, arahan pengguna 6 Nov 2026): semua perkara web yang tertangguh disiapkan sebelum apps
-**Session terakhir siap:** W7 — Jadual perbandingan pelan (arahan pengguna 20 Dis 2026)
+**Session terakhir siap:** W8 — Modul ikut pelan, owner pilih (arahan pengguna 20 Dis 2026)
 **Session seterusnya:** **F1 — UI Flutter** (Peringkat 3 — hanya apps yang tinggal)
 
 Petunjuk: ⬜ belum mula · 🟡 sedang berjalan · ✅ siap · ⛔ tersekat
@@ -64,6 +64,7 @@ Petunjuk: ⬜ belum mula · 🟡 sedang berjalan · ✅ siap · ⛔ tersekat
 | W5 | Template store 2 & 3 + pratonton | ✅ | 6 Nov 2026 | (lihat git log) | `templates/template2` (Ceria) & `template3` (Klasik), gambar pratonton sebenar, migrasi 011, `tools/verify-w5.php` 19/19 lulus |
 | W6 | Semakan web menyeluruh | ✅ | 6 Nov 2026 | (lihat git log) | 20 skrip `verify-*` lulus (1 586 semakan), `check-ui` OK (2042 kunci × 4), audit UI 712 halaman-paparan, 0 perkara web tertangguh |
 | W7 | Jadual perbandingan pelan (owner & vendor) | ✅ | 20 Dis 2026 | (lihat git log) | `partials/plan-compare.php` + `assets/js/plan-compare.js`, `addons` dalam `vendor/subscription/plans`, migrasi 012 (teks ciri), 16 kunci × 4 bahasa |
+| W8 | Modul ikut pelan — owner pilih (POS, Pembekal, Promosi jadi modul pilihan) | ✅ | 20 Dis 2026 | (lihat git log) | `plan_modules` + migrasi 013, `ModuleAccess` pelan ATAU add-on, 22 endpoint dikawal, kotak semak modul di borang pelan owner, `verify-w8` 29/29 |
 
 ## Peringkat 3 — Apps Flutter (selepas Peringkat 1 & 2 siap)
 
@@ -1606,6 +1607,39 @@ Susulan — skrip ujian dibetulkan (arahan pengguna "betulkan", 20 Dis 2026):
 Pembetulan: `config/app.php` `asset_version` 17 → 18. W7 mengubah `owner/plans.js` & `vendor/subscription.js` tanpa menaikkan versi —
 pelayar pengguna memakai JS lama dari cache, jadual perbandingan kekal "Memuatkan...". **Setiap perubahan CSS/JS wajib menaikkan `asset_version`.**
 
+### W8 — Modul ikut pelan, owner pilih (20 Dis 2026)
+
+Arahan pengguna: "POS kaunter boleh masuk dalam modul add-on? Biar owner pilih modul asas mana nak masukkan ikut pelan."
+Keputusan pengguna: modul pilihan = **POS kaunter, Pembekal & PO, Promosi**; add-on sedia ada juga boleh dimasukkan ke dalam pelan;
+lalai seed **bertingkat** (Asas tiada · Pro POS + Promosi · Premium POS + Pembekal + Promosi). Menggantikan keputusan W7 "semua pelan sama".
+
+Dibuat:
+- `database/schema.sql` + `seed.sql` + `migrations/013-plan-modules.sql` — jadual `plan_modules`; modul `pos` (RM25), `suppliers` (RM10),
+  `promotions` (RM10) sebulan per koperasi. Seed: V01 (Pro) add-on Pembekal koperasi 1; V02 (Asas) add-on POS koperasi 2 & 3 + Promosi
+  koperasi 3. Migrasi pemasangan sedia ada: ketiga-tiga modul masuk SEMUA pelan (tiada vendor hilang akses)
+- `jobs/Module/ModuleAccess.php` — akses = pelan semasa (`plan_modules`) ATAU `cooperative_modules`; `planCodes`, `vendorHas`,
+  `requireVendor`, `planModuleIds`
+- 22 endpoint: `pos/*` (12), `promotions/*` (3), `purchase-orders/*` (5) → `ModuleAccess::require`; `suppliers/*` (2) → `requireVendor`
+- `jobs/Promotion/Promotions.php` — `active()` kosong tanpa modul (store & POS); medan kupon checkout disembunyikan
+- `jobs/Plan/PlanModules.php` (baharu), `SavePlanJob` (`module_codes`, satu transaksi; tidak dihantar = tidak diubah), `ListPlansJob`
+  & `ListVendorPlansJob` (`module_codes`)
+- Bil: `AddonItems` / `GetAddonCatalogJob` status `included`; `GetAddonQuoteJob` & `SubscribeModuleJob` → `addon.included_in_plan`;
+  `CancelModuleJob` hanya add-on; `RenewalLines` tidak mencaj add-on yang kini dalam pelan
+- Owner `owner/plans.php` + `plans.js` — lajur & kotak semak "Modul termasuk"
+- Vendor: `menu.php` kunci `module` + `partials/sidebar-menu.php` (lencana "Langgan"); halaman Pembekal / PO / Promosi guna
+  `module-gate` (`onModuleReady`); POS papar kad berkunci (`modules/active` disemak dahulu); kedai modul "Termasuk dalam pelan" + pautan Buka
+- Jadual perbandingan: 15 modul asas + modul pilihan (✔ Termasuk / "Add-on · RMx/bulan")
+- `lang/*.php` — 16 kunci baharu + 5 dikemas kini (4 bahasa); `asset_version` 19
+
+Disahkan:
+- `verify-w8` 29/29 (skema & seed, akses, 22 endpoint, promosi tanpa modul, kedai modul, owner pilih modul, pembaharuan, paparan)
+- b1/b3/b4/b10/b12 dikemas kini untuk seed baharu (jadual 81, MRR 31300, renewal V01 174000 / V02 16800, V02 diberi add-on sementara
+  dalam ujian pengasingan) · `check-ui` OK (2074 kunci × 4)
+- Playwright: owner/plans + modal, vendor addon-store, subscription, promotions & POS berkunci — tiada ralat konsol
+
+Nota demo: tempoh langganan seed VENDOR02 tamat 10 Nov 2026, jadi add-on POS/Promosi V02 kelihatan tamat dalam pemasangan tempatan
+(skrip ujian menjajarkan tarikh sendiri).
+
 ---
 
 ## Log perubahan pengguna
@@ -1626,3 +1660,4 @@ pelayar pengguna memakai JS lama dari cache, jadual perbandingan kekal "Memuatka
 | 20 Dis 2026 | Pelan susah dibaca (Asas / Pro / Premium ada apa). Reka bentuk pelan **kekal** (beza harga & had; semua modul teras dalam semua pelan; add-on per koperasi) — tambah jadual perbandingan owner & vendor, betulkan teks ciri lalai → W7 | PELAN 14 · PROMPT-SESSION W7 · PROSES |
 | 20 Dis 2026 | "Betulkan" — skrip `verify-*` gagal kerana tarikh seed tetap & Windows XAMPP; kini tarikh relatif dalam ujian, 20/20 lulus | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |
 | 20 Dis 2026 | Jadual pelan asyik "Memuatkan..." — cache JS lama; `asset_version` dinaikkan ke 18, wajib naik setiap perubahan CSS/JS | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |
+| 20 Dis 2026 | POS kaunter boleh jadi add-on; owner pilih modul yang termasuk ikut pelan → W8. Modul pilihan: POS, Pembekal & PO, Promosi; add-on sedia ada juga boleh masuk pelan; lalai bertingkat (Asas tiada, Pro POS + Promosi, Premium semua) | PELAN 5.2, 5.3, 9, 14 · PROMPT-SESSION W8 · PROSES W8 |

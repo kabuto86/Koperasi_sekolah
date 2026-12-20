@@ -4,9 +4,13 @@
 // Cukai dikira selepas diskaun (CheckoutQuote). Setiap pertanyaan menapis vendor_id + cooperative_id dari baris koperasi.
 class Promotions
 {
-    // Promosi yang sedang berjalan: aktif, dalam tarikh, belum mencapai had guna
+    // Promosi yang sedang berjalan: aktif, dalam tarikh, belum mencapai had guna.
+    // Koperasi tanpa modul promotions (tiada dalam pelan & tidak dilanggan — W8) → tiada promosi digunakan
     public static function active(array $cooperative)
     {
+        if (!ModuleAccess::has($cooperative['vendor_id'], $cooperative['id'], 'promotions')) {
+            return [];
+        }
         return Database::fetchAll(
             "SELECT id, name, code, type, value, min_spend, max_uses, used_count FROM promotions
               WHERE vendor_id = ? AND cooperative_id = ? AND is_active = 1 AND starts_on <= CURDATE() AND ends_on >= CURDATE()

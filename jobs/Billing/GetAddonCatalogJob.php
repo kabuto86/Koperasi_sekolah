@@ -35,10 +35,13 @@ class GetAddonCatalogJob
             [$this->vendorId, (int) $this->cooperative['id']]
         );
         $active = ModuleAccess::codes($this->vendorId, $this->cooperative['id']);
-        return array_map(function ($row) use ($cycle, $active) {
+        $included = ModuleAccess::planCodes($this->vendorId);
+        return array_map(function ($row) use ($cycle, $active, $included) {
             $owned = in_array($row['code'], $active, true);
             if ((int) $row['is_active'] !== 1) {
                 $status = 'unavailable';
+            } elseif (in_array($row['code'], $included, true)) {
+                $status = 'included'; // termasuk dalam pelan (W8) — tiada butang langgan / henti
             } elseif ($owned) {
                 $status = (int) $row['cancel_at_period_end'] === 1 ? 'cancelling' : 'active';
             } else {

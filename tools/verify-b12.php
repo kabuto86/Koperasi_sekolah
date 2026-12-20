@@ -198,23 +198,24 @@ try {
 
     echo "2. Langganan vendor\n";
     $s1 = $v1->get('vendor/subscription/get')['data'] ?? [];
-    check('V01: Pro tahunan, 1 koperasi (termasuk), 4 modul, anggaran pembaharuan 164000 + SST 8% = 177120', ($s1['plan']['code'] ?? '') === 'PRO'
+    // W8: + add-on Pembekal 10000/tahun (POS & Promosi termasuk dalam pelan Pro — tidak dicaj)
+    check('V01: Pro tahunan, 1 koperasi (termasuk), 5 add-on, anggaran pembaharuan 174000 + SST 8% = 187920', ($s1['plan']['code'] ?? '') === 'PRO'
         && $s1['billing_cycle'] === 'yearly' && $s1['usage']['cooperatives'] === 1 && $s1['cooperatives'][0]['included'] === true
-        && count($s1['cooperatives'][0]['modules']) === 4 && $s1['renewal']['subtotal'] === 164000 && $s1['renewal']['total'] === 177120
+        && count($s1['cooperatives'][0]['modules']) === 5 && $s1['renewal']['subtotal'] === 174000 && $s1['renewal']['total'] === 187920
         && $s1['renewal']['sst_rate'] == 8 && $s1['pending_change'] === null && $s1['unpaid_count'] === 0);
     $s2 = $v2->get('vendor/subscription/get')['data'] ?? [];
-    check('V02: Asas bulanan, koperasi ke-2 RM49 (peringkat), modul clearance → anggaran 10800', ($s2['plan']['code'] ?? '') === 'ASAS'
-        && $s2['cooperatives'][1]['number'] === 2 && $s2['cooperatives'][1]['price'] === 4900 && $s2['renewal']['subtotal'] === 10800
-        && array_column($s2['renewal']['lines'], 'type') === ['plan', 'cooperative', 'module']);
+    check('V02: Asas bulanan, koperasi ke-2 RM49 (peringkat), clearance + POS × 2 + Promosi (W8) → anggaran 16800', ($s2['plan']['code'] ?? '') === 'ASAS'
+        && $s2['cooperatives'][1]['number'] === 2 && $s2['cooperatives'][1]['price'] === 4900 && $s2['renewal']['subtotal'] === 16800
+        && array_column($s2['renewal']['lines'], 'type') === ['plan', 'cooperative', 'module', 'module', 'module', 'module']);
     $plans = $v1->get('vendor/subscription/plans')['data'] ?? [];
     check('Pelan aktif 3, current_plan_id V01 = 2', count($plans['plans'] ?? []) === 3 && $plans['current_plan_id'] === 2);
 
     echo "3. Tukar pelan (berkuat kuasa pada pembaharuan)\n";
     $res = $v1->post('vendor/subscription/change', ['plan_id' => 1, 'billing_cycle' => 'monthly']);
     $pending = $res['data']['pending_change'] ?? null;
-    check('V01 → Asas bulanan: dijadualkan pada ' . $v1Renewal . '; anggaran dihargakan semula bulanan (4900 + 1500 + 500 + 2000 + 2500)', ok($res)
+    check('V01 → Asas bulanan: dijadualkan pada ' . $v1Renewal . '; anggaran dihargakan semula bulanan (4900 + 1500 + 500 + 2000 + 2500 + Pembekal 1000)', ok($res)
         && $pending['plan_name'] === 'Asas' && $pending['billing_cycle'] === 'monthly' && $pending['effective_at'] === $v1Renewal
-        && $res['data']['renewal']['subtotal'] === 11400 && (int) sub(1)['plan_id'] === 2);
+        && $res['data']['renewal']['subtotal'] === 12400 && (int) sub(1)['plan_id'] === 2);
     check('Log aktiviti subscription_change (peringkat vendor)', (int) Database::fetchValue(
         "SELECT COUNT(*) FROM activity_logs WHERE vendor_id = 1 AND action = 'subscription_change' AND cooperative_id IS NULL") === 1);
     $bad = $v1->post('vendor/subscription/change', ['plan_id' => 1, 'billing_cycle' => 'mingguan']);
@@ -286,10 +287,10 @@ try {
     $newsLine = array_values(array_filter($renewal['lines'], function ($line) { return $line['label'] === 'news'; }))[0] ?? null;
     check('Henti news: cancelling, kekal aktif hingga hujung tempoh, tidak dikira dalam anggaran', ok($res) && $res['data']['cancel_at_period_end'] === true
         && array_column($v2->get('vendor/addons/catalog', $c3)['data']['modules'], 'status', 'code')['news'] === 'cancelling'
-        && $newsLine['cancelling'] === true && $renewal['subtotal'] === 10800 + 500 && ModuleAccess::has(2, 3, 'news'));
+        && $newsLine['cancelling'] === true && $renewal['subtotal'] === 16800 + 500 && ModuleAccess::has(2, 3, 'news'));
     $res = $v2->post('vendor/addons/cancel', $c3 + ['code' => 'news', 'undo' => true]);
     check('Teruskan (undo) → aktif semula, dikira semula', ok($res) && $res['data']['cancel_at_period_end'] === false
-        && $v2->get('vendor/subscription/get')['data']['renewal']['subtotal'] === 10800 + 500 + 1500);
+        && $v2->get('vendor/subscription/get')['data']['renewal']['subtotal'] === 16800 + 500 + 1500);
     check('Henti modul koperasi V02 oleh V01 → 404; modul tidak dilanggan → 404', $v1->postStatus('vendor/addons/cancel', $c3 + ['code' => 'news']) === 404
         && $v2->postStatus('vendor/addons/cancel', $c3 + ['code' => 'whatsapp_sms']) === 404);
     $res = $v2->post('vendor/addons/subscribe', $c3 + ['item_type' => 'template', 'code' => 'template2']);
@@ -454,9 +455,9 @@ try {
     check('Tempoh tamat → pusingan: Asas TAHUNAN (pertukaran dijadualkan), tempoh baharu bermula hari ini, pending kosong', $cycle['renewed'] === 1
         && $s['billing_cycle'] === 'yearly' && $s['pending_plan_id'] === null && $s['current_period_start'] === $today
         && $s['current_period_end'] === BillingPeriod::endFor($today, 'yearly') && $s['status'] === 'active');
-    check('Draf dikira semula & diterbitkan: pelan 49000 + koperasi 49000 + news 15000 + calendar 5000 + advanced_report 20000 (tahunan)',
-        $renewed['status'] === 'issued' && $renewed['period_start'] === $today && (int) $renewed['subtotal'] === 138000
-        && $renewedLines[0]['description'] === 'Pelan Asas (Tahunan)' && count($renewedLines) === 5
+    check('Draf dikira semula & diterbitkan: pelan 49000 + koperasi 49000 + news 15000 + calendar 5000 + advanced_report 20000 + POS 25000 × 2 + Promosi 10000 (tahunan)',
+        $renewed['status'] === 'issued' && $renewed['period_start'] === $today && (int) $renewed['subtotal'] === 198000
+        && $renewedLines[0]['description'] === 'Pelan Asas (Tahunan)' && count($renewedLines) === 8
         && count(array_filter($renewedLines, function ($line) { return strpos($line['description'], 'Jualan murah') !== false; })) === 0);
     check('E-mel invois pembaharuan dihantar ke queue', (int) Database::fetchValue("SELECT COUNT(*) FROM email_queue WHERE template_key = 'invoice_issued'")
         === $mailsBefore + 1);
@@ -474,9 +475,9 @@ try {
     Database::execute("UPDATE vendors SET status = 'trial' WHERE id = 1");
     (new RunBillingCycleJob())->run();
     $trialInvoice = Database::fetchOne("SELECT * FROM invoices WHERE vendor_id = 1 ORDER BY id DESC LIMIT 1");
-    check('Trial tamat → vendor & langganan active, invois pertama (Pro 99000 + 4 modul = 164000) diterbitkan', vendorStatus(1) === 'active'
+    check('Trial tamat → vendor & langganan active, invois pertama (Pro 99000 + 4 modul + Pembekal 10000 = 174000) diterbitkan', vendorStatus(1) === 'active'
         && sub(1)['status'] === 'active' && invoiceCount(1) === $count + 1 && $trialInvoice['status'] === 'issued'
-        && (int) $trialInvoice['subtotal'] === 164000 && $trialInvoice['period_start'] === $today);
+        && (int) $trialInvoice['subtotal'] === 174000 && $trialInvoice['period_start'] === $today);
     $start = sub(1)['current_period_start'];
     setPeriod(1, BillingPeriod::addDays($today, -130), BillingPeriod::addDays($today, -100), ['billing_cycle' => 'monthly']);
     Database::execute("UPDATE subscription_items SET unit_price = 1000 WHERE vendor_id = 1 AND item_type = 'module'");
@@ -554,8 +555,8 @@ try {
         && $res['data']['plan']['code'] === 'ASAS' && $s['status'] === 'active' && $s['current_period_start'] === $today
         && $s['billing_cycle'] === 'monthly' && vendorStatus(2) === 'active' && invoiceCount(2) === $count + 1 && $first['status'] === 'issued'
         && $first['period_end'] === BillingPeriod::endFor($today, 'monthly'));
-    check('Item lama dipindah & dihargakan semula bulanan: 4900 + 4900 + news 1500 + calendar 500 + advanced_report 2000 = 13800',
-        (int) $first['subtotal'] === 13800 && (int) openItem(3, 'module', 'news')['subscription_id'] === (int) $s['id']
+    check('Item lama dipindah & dihargakan semula bulanan: 4900 + 4900 + news 1500 + calendar 500 + advanced_report 2000 + POS 2500 × 2 + Promosi 1000 = 19800',
+        (int) $first['subtotal'] === 19800 && (int) openItem(3, 'module', 'news')['subscription_id'] === (int) $s['id']
         && (int) openItem(3, 'module', 'news')['unit_price'] === 1500);
     $res = $v2->post('vendor/subscription/change', ['plan_id' => 1, 'billing_cycle' => 'monthly']);
     check('Langganan hidup → change biasa (tiada langganan kedua)', ok($res) && (int) Database::fetchValue(

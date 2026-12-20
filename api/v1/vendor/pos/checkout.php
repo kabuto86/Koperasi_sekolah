@@ -6,6 +6,7 @@ Request::requireMethod('POST');
 VendorAuth::requireRole(VendorAuth::ALL_ROLES);
 Csrf::verifyRequest();
 $cooperative = VendorAuth::requireCooperative(Request::int('cooperative_id'));
+ModuleAccess::require(VendorAuth::vendorId(), $cooperative['id'], 'pos');
 $cashier = PosAuth::requireCashier($cooperative);
 RateLimit::enforce('pos_checkout:' . $cashier['id'], 120, 60);
 

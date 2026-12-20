@@ -76,11 +76,14 @@
         <section class="card border-0 shadow-sm store-summary">
             <div class="card-body">
                 <h2 class="h6"><?= e(t('store.cart.summary')) ?></h2>
-                <label class="form-label small" for="checkout-coupon"><?= e(t('store.checkout.coupon')) ?></label>
-                <div class="input-group mb-3">
-                    <input class="form-control text-uppercase" type="text" id="checkout-coupon" name="coupon_code" maxlength="20" autocomplete="off">
-                    <button class="btn btn-outline-secondary" type="button" id="checkout-coupon-apply"><?= e(t('store.checkout.apply')) ?></button>
-                    <div class="invalid-feedback" id="checkout-coupon-error"></div>
+                <?php // Kupon hanya bila koperasi ada modul promotions (W8) — pelayan tetap mengabaikan kupon tanpa modul ?>
+                <div class="<?= $cooperative !== null && ModuleAccess::has($cooperative['vendor_id'], $cooperative['id'], 'promotions') ? '' : 'd-none' ?>">
+                    <label class="form-label small" for="checkout-coupon"><?= e(t('store.checkout.coupon')) ?></label>
+                    <div class="input-group mb-3">
+                        <input class="form-control text-uppercase" type="text" id="checkout-coupon" name="coupon_code" maxlength="20" autocomplete="off">
+                        <button class="btn btn-outline-secondary" type="button" id="checkout-coupon-apply"><?= e(t('store.checkout.apply')) ?></button>
+                        <div class="invalid-feedback" id="checkout-coupon-error"></div>
+                    </div>
                 </div>
                 <dl class="row small mb-2" id="checkout-totals"></dl>
                 <button class="btn btn-brand btn-lg w-100" type="submit" id="checkout-submit"><?= e(t('store.checkout.place')) ?></button>

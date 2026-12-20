@@ -152,6 +152,10 @@ menggantung / mengaktifkan vendor (butang tidak dipapar, API 403).
 
 ### 5.2 Vendor — `/vendor/` (pakej asas)
 
+> **W8 (20 Dis 2026):** modul 5 (Pembekal & PO), 9 (POS kaunter) dan 13 (Promosi) kini **modul pilihan** (`modules` kod `suppliers`,
+> `pos`, `promotions`) — termasuk dalam pelan jika owner menandanya (`plan_modules`), jika tidak dilanggan sebagai add-on per koperasi
+> (5.3). 15 modul lain kekal asas untuk semua pelan. Serah barang (8) kekal asas.
+
 | # | Modul | Isi |
 |---|---|---|
 | 1 | Dashboard | Jualan hari ini, pesanan menunggu disediakan / diambil, stok rendah, pemilih koperasi |
@@ -187,9 +191,19 @@ menggantung / mengaktifkan vendor (butang tidak dipapar, API 403).
 | `advanced_report` | Laporan lanjutan | Perbandingan tahun, analisis kit (W4) |
 | `membership` | Keahlian koperasi | Ahli, syer, dividen (W4 — jadual `membership_*`) |
 
+| `pos` | POS kaunter (W8) | Modul 5.2 #9 — termasuk dalam pelan (lalai Pro & Premium) atau add-on |
+| `suppliers` | Pembekal & PO (W8) | Modul 5.2 #5 — termasuk dalam pelan (lalai Premium) atau add-on. Pembekal dikongsi semua koperasi: API pembekal
+  disemak peringkat vendor (`ModuleAccess::requireVendor` — pelan, atau mana-mana koperasi melanggan); PO per koperasi |
+| `promotions` | Promosi (W8) | Modul 5.2 #13 — termasuk dalam pelan (lalai Pro & Premium) atau add-on. Tanpa modul: `Promotions::active()` kosong
+  (kupon & diskaun automatik tidak digunakan di store / POS), medan kupon checkout disembunyikan |
+
 - Owner boleh **menambah modul baharu**: satu baris `modules` + folder `modules/{code}/`.
-- Akses disemak di pelayan: `ModuleAccess::has($cooperativeId, 'news')` dalam setiap endpoint modul.
-  UI menyembunyikan menu modul yang tidak dilanggan dan memaparkan butang "Langgan".
+- **Modul termasuk dalam pelan (W8):** owner menanda modul dalam borang pelan (`owner/plans/save` `module_codes[]` → `plan_modules`;
+  tidak dihantar = tidak diubah). Mana-mana modul katalog (termasuk add-on 5.3) boleh dimasukkan ke dalam pelan.
+- Akses disemak di pelayan: `ModuleAccess::has($vendorId, $cooperativeId, 'news')` = modul dalam **pelan semasa** vendor **ATAU** add-on
+  koperasi itu (`cooperative_modules` aktif belum tamat); modul `is_active = 0` tertutup untuk semua. UI mengunci menu (lencana "Langgan"),
+  halaman memapar kad "Langgan modul ini". Kedai modul: status `included` (tiada langgan / henti); `quote` & `subscribe` menolak
+  (`addon.included_in_plan`). Pembaharuan: add-on yang kini termasuk dalam pelan (semasa / dijadualkan) berhenti — tidak dicaj dua kali.
 
 ### 5.4 User (ibu bapa) — `/{slug-sekolah}/` melalui template
 
@@ -381,6 +395,7 @@ Nama, harga dan maklumat anak **disalin** (snapshot) ke pesanan dan invois.
 - **`cooperative_settings`** — vendor_id, cooperative_id, setting_key, setting_value · PK(cooperative_id, setting_key)
   > Isi awal: `alert_emails`, `pickup_methods` (`A,B,C,D`), `pickup_code_required_above` (0 = tidak wajib), `cash_order_expiry_days` (3), `opening_hours`, `receipt_footer`, `tax_rate` (0), `low_stock_default` (5)
 - **`cooperative_modules`** — vendor_id, cooperative_id, module_id, status ENUM(active, expired), started_at, ends_at · PK(cooperative_id, module_id)
+- **`plan_modules`** (W8) — plan_id FK (CASCADE), module_id FK · PK(plan_id, module_id) — modul yang termasuk dalam harga pelan
 - **`school_classes`** — id, vendor_id, cooperative_id, grade_level_code, class_name (cth. "Bestari"), sort_order · UNIQUE(cooperative_id, grade_level_code, class_name)
 - **`activity_logs`** — id, vendor_id, cooperative_id NULL, vendor_user_id, action, entity, entity_id, detail_json, created_at
 
@@ -921,13 +936,15 @@ cash_reminder = parent_name, child_name, short_code, expires_on, school_name.
   *"Koperasi ditutup sementara"*; data kekal; vendor_admin boleh log masuk untuk bayar sahaja
 - Trial (lalai 14 hari, owner set)
 - Had pelan dikuatkuasakan dalam job simpan (`PlanLimit`), bukan hanya UI
-- **Pelan hanya berbeza harga & had** (koperasi, produk semua koperasi, kakitangan). **Semua pelan mendapat semua 18 modul teras**
-  (PELAN 5.2, termasuk POS & laporan). Modul add-on (5.3) & template premium **tidak termasuk** dalam mana-mana pelan — dilanggan per
-  koperasi. `features_json` hanya teks pemasaran bebas, bukan kawalan akses — jangan senaraikan modul teras sebagai kelebihan pelan
-  (keputusan pengguna 20 Dis 2026)
+- **Pelan berbeza harga, had DAN modul yang termasuk** (W8, keputusan pengguna 20 Dis 2026 — menggantikan keputusan W7 "semua pelan sama").
+  15 modul asas (5.2) dalam semua pelan. Owner menanda modul pilihan / add-on yang termasuk dalam setiap pelan (`plan_modules`); modul lain
+  dilanggan per koperasi. Lalai seed: **Asas** tiada modul pilihan · **Pro** POS + Promosi · **Premium** POS + Pembekal + Promosi.
+  Migrasi 013 (pemasangan sedia ada) memasukkan ketiga-tiganya ke SEMUA pelan supaya tiada vendor hilang akses — owner ubah kemudian.
+  `features_json` hanya teks pemasaran bebas, bukan kawalan akses
 - **Jadual perbandingan pelan** (`partials/plan-compare.php` + `assets/js/plan-compare.js`) di owner → Pelan langganan dan vendor →
-  Langganan & bil: harga, had, 18 modul teras ✔ semua pelan (senarai dari `vendor/_layout/menu.php`), add-on aktif + harga per koperasi,
-  ciri. Vendor: `vendor/subscription/plans` kini memulangkan `addons` (kod, nama 4 bahasa, harga). Migrasi 012 membetulkan teks ciri lalai
+  Langganan & bil: harga, had, 15 modul asas ✔ semua pelan (menu vendor tanpa kunci `module`), modul pilihan: ✔ Termasuk ikut
+  `module_codes` pelan atau "Add-on · RMx/bulan", ciri. `owner/plans/list` & `vendor/subscription/plans` memulangkan `module_codes`;
+  `addons` = semua modul aktif katalog (kod, nama 4 bahasa, harga). Migrasi 012 membetulkan teks ciri lalai (W7)
 - Invois ialah snapshot — perubahan harga tidak mengubah invois lama
 
 **Pelaksanaan B12:**

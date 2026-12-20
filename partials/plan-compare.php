@@ -1,11 +1,14 @@
 <?php
 // Jadual perbandingan pelan (owner: Pelan langganan · vendor: Langganan & bil).
-// Modul teras = menu pakej asas vendor (PELAN 5.2) — semua pelan mendapat semuanya; pelan hanya berbeza harga & had.
-// Lajur pelan, add-on & ciri diisi oleh assets/js/plan-compare.js (renderPlanCompare).
+// Modul asas = menu vendor TANPA kunci 'module' (PELAN 5.2) — semua pelan mendapat semuanya.
+// Modul pilihan (POS, Pembekal, Promosi, add-on lain) ikut pelan (plan_modules — W8) atau add-on per koperasi.
+// Lajur pelan, modul pilihan & ciri diisi oleh assets/js/plan-compare.js (renderPlanCompare).
 $planCompareCore = [];
 foreach (require APP_ROOT . '/vendor/_layout/menu.php' as $planCompareSection) {
     foreach ($planCompareSection['items'] as $planCompareItem) {
-        $planCompareCore[] = $planCompareItem['key'];
+        if (empty($planCompareItem['module'])) {
+            $planCompareCore[] = $planCompareItem['key'];
+        }
     }
 }
 ?>

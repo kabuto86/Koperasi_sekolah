@@ -679,6 +679,19 @@ kepada hari ini dalam ujian (test-helpers), tiada /dev/null, mysqldump/openssl.c
 Setiap session yang mengubah CSS/JS WAJIB menaikkan config asset_version (W7 terlupa → jadual kekal "Memuatkan..." dari cache).
 ```
 
+## W8 — Modul ikut pelan (owner pilih) ✅ (20 Dis 2026 — lihat PROSES.md)
+
+```
+Ikut peraturan umum. Session: W8 (arahan pengguna 20 Dis 2026 — "POS kaunter boleh masuk add-on? owner pilih modul asas mana
+masuk ikut pelan"). Keputusan pengguna: modul pilihan = POS kaunter, Pembekal & PO, Promosi; add-on sedia ada juga boleh
+dimasukkan ke dalam pelan; lalai seed bertingkat (Asas tiada, Pro POS + Promosi, Premium semua).
+Jadual plan_modules + modul baharu pos/suppliers/promotions (seed + migrasi 013 — pemasangan sedia ada: semua pelan dapat semua).
+ModuleAccess = pelan semasa ATAU add-on koperasi; kawal semua endpoint pos/*, promotions/*, purchase-orders/*, suppliers/* (vendor).
+Promotions::active kosong tanpa modul. Owner: kotak semak modul dalam borang pelan. Vendor: menu berkunci, kad langgan, POS terkunci,
+kedai modul status "Termasuk dalam pelan". Pembaharuan tidak mencaj add-on yang kini dalam pelan. Jadual perbandingan ikut module_codes.
+Kemas kini PELAN 5.2, 5.3, 9, 14. asset_version naik.
+```
+
 ---
 
 # PERINGKAT 3 — APPS FLUTTER (hanya selepas Peringkat 1 & 2 ✅)

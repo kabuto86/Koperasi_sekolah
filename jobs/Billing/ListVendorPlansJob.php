@@ -16,25 +16,11 @@ class ListVendorPlansJob
         return [
             'current_plan_id' => $subscription ? (int) $subscription['plan_id'] : null,
             'billing_cycle'   => $subscription ? $subscription['billing_cycle'] : 'monthly',
-            'plans'           => array_map([Subscriptions::class, 'planShape'], $plans),
-            'addons'          => $this->addons(),
+            'plans'           => array_map(function ($plan) {
+                return Subscriptions::planShape($plan) + ['module_codes' => PlanModules::codes($plan['id'])];
+            }, $plans),
+            // Semua modul katalog (jadual perbandingan): termasuk dalam pelan (module_codes) atau add-on per koperasi (W8)
+            'addons'          => PlanModules::catalog(),
         ];
-    }
-
-    // Modul add-on aktif untuk jadual perbandingan — tidak termasuk dalam mana-mana pelan, harga per koperasi
-    private function addons()
-    {
-        $rows = Database::fetchAll(
-            "SELECT code, name_key, price_monthly, price_yearly FROM modules WHERE is_active = 1 AND is_core = 0 ORDER BY sort_order, id"
-        );
-        $names = TranslationValues::many(array_column($rows, 'name_key'));
-        return array_map(function ($row) use ($names) {
-            return [
-                'code'          => $row['code'],
-                'names'         => $names[$row['name_key']],
-                'price_monthly' => (int) $row['price_monthly'],
-                'price_yearly'  => (int) $row['price_yearly'],
-            ];
-        }, $rows);
     }
 }

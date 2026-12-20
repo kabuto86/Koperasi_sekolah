@@ -38,6 +38,9 @@ class SubscribeModuleJob
         if ($item === null) {
             throw new ValidationException(t('error.not_found'), [], 404);
         }
+        if ($item['included']) {
+            throw new ValidationException(t('addon.included_in_plan'));
+        }
         if ($item['owned']) {
             throw new ValidationException(t('addon.already_subscribed'));
         }

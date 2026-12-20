@@ -2,6 +2,7 @@
 // Pesanan belian (PO) koperasi semasa
 require __DIR__ . '/../core/bootstrap.php';
 
+$moduleCode = 'suppliers'; // modul pilihan pelan / add-on (W8)
 $pageTitle = t('menu.purchase_orders');
 $activeMenu = 'menu.suppliers';
 $subNavGroup = 'suppliers';

@@ -17,6 +17,7 @@ require __DIR__ . '/_layout/header.php';
                     <th class="text-end"><?= e(t('field.price_monthly')) ?></th>
                     <th class="text-end"><?= e(t('field.price_yearly')) ?></th>
                     <th><?= e(t('plan.limits')) ?></th>
+                    <th><?= e(t('plan.modules_included')) ?></th>
                     <th class="text-center"><?= e(t('menu.vendors')) ?></th>
                     <th><?= e(t('common.status')) ?></th>
                     <th class="text-end"><?= e(t('common.actions')) ?></th>
@@ -82,6 +83,11 @@ require __DIR__ . '/_layout/header.php';
                     <div class="col-12">
                         <div class="form-text mt-0"><?= e(t('plan.unlimited_help')) ?></div>
                     </div>
+                    <fieldset class="col-12">
+                        <legend class="form-label fs-6 mb-1"><?= e(t('plan.modules_included')) ?></legend>
+                        <div class="form-text mt-0 mb-2"><?= e(t('plan.modules_help')) ?></div>
+                        <div class="row g-2" id="plan-modules"></div>
+                    </fieldset>
                     <div class="col-12">
                         <label class="form-label" for="plan-features"><?= e(t('plan.features')) ?></label>
                         <textarea class="form-control" id="plan-features" name="features" data-type="lines" rows="3"></textarea>

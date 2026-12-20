@@ -18,6 +18,26 @@ require __DIR__ . '/../_layout/pos-header.php';
     <span class="ms-2"><?= e(t('common.loading')) ?></span>
 </div>
 
+<!-- Modul POS tiada untuk koperasi ini (tiada dalam pelan & tidak dilanggan — W8). Pelayan menolak setiap endpoint POS -->
+<section class="container py-5 d-none" id="pos-locked" aria-labelledby="pos-locked-title">
+    <div class="card border-0 shadow-sm">
+        <div class="card-body text-center py-5 px-3">
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-bg-warning app-addon-lock-icon mb-3">
+                <i class="bi bi-lock-fill fs-3" aria-hidden="true"></i>
+            </span>
+            <h1 class="h5" id="pos-locked-title"><?= e(t('addon.locked_title', ['name' => t('module.pos')])) ?></h1>
+            <p class="text-body-secondary mx-auto app-addon-lock-text"><?= e(t('addon.desc.pos')) ?></p>
+            <?php if (PanelRole::current('vendor') === 'vendor_admin'): ?>
+            <a class="btn btn-brand" href="<?= e(View::url('vendor/addon-store.php?module=pos')) ?>">
+                <i class="bi bi-cart-plus" aria-hidden="true"></i> <?= e(t('addon.subscribe_this')) ?>
+            </a>
+            <?php else: ?>
+            <p class="small text-body-secondary mb-0"><?= e(t('pos.locked_ask_admin')) ?></p>
+            <?php endif; ?>
+        </div>
+    </div>
+</section>
+
 <!-- Langkah 1: log masuk PIN juruwang -->
 <section class="container py-4 d-none" id="pos-login" aria-labelledby="pos-login-title">
     <div class="row justify-content-center">

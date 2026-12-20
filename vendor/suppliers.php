@@ -2,6 +2,7 @@
 // Pembekal — dikongsi oleh semua koperasi vendor
 require __DIR__ . '/../core/bootstrap.php';
 
+$moduleCode = 'suppliers'; // modul pilihan pelan / add-on (W8)
 $pageTitle = t('menu.suppliers_list');
 $activeMenu = 'menu.suppliers';
 $subNavGroup = 'suppliers';

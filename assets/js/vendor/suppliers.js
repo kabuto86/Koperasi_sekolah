@@ -51,4 +51,6 @@ bindForm(supplierForm, 'vendor/suppliers/save', function () {
 });
 
 bindListFilters('supplier-filters', supplierList, loadSuppliers);
-loadSuppliers();
+onModuleReady(function () {
+    loadSuppliers();
+});

@@ -37,6 +37,30 @@ class SavePlanJob
             (int) ($this->input['sort_order'] ?? 0),
         ];
 
+        // module_codes tidak dihantar → senarai modul pelan tidak diubah; [] → tiada modul termasuk
+        $moduleCodes = array_key_exists('module_codes', $this->input) ? $this->input['module_codes'] : null;
+        if ($moduleCodes !== null && !is_array($moduleCodes)) {
+            throw new ValidationException(t('error.check_form'), ['module_codes' => t('error.invalid')]);
+        }
+
+        Database::beginTransaction();
+        try {
+            $id = $this->save($id, $values);
+            if ($moduleCodes !== null) {
+                PlanModules::replace($id, $moduleCodes); // modul termasuk dalam pelan (W8)
+            }
+            Database::commit();
+        } catch (Throwable $error) {
+            Database::rollBack();
+            throw $error;
+        }
+
+        (new WriteAuditLogJob('owner', $this->actorId, null, 'plan.save', 'plan', $id, $code))->run();
+        return ListPlansJob::find($id);
+    }
+
+    private function save($id, array $values)
+    {
         if ($id > 0) {
             if (ListPlansJob::find($id) === null) {
                 throw new ValidationException(t('error.not_found'), [], 404);
@@ -48,7 +72,6 @@ class SavePlanJob
                 $values
             );
         } else {
-            Database::beginTransaction();
             $id = Database::insert(
                 "INSERT INTO plans (code, name, price_monthly, price_yearly, max_cooperatives, max_products, max_staff, features_json, is_active, sort_order)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -58,11 +81,8 @@ class SavePlanJob
                 "INSERT INTO plan_coop_tiers (plan_id, from_coop, to_coop, price_monthly, price_yearly) VALUES (?, 2, NULL, ?, ?)",
                 [$id, $values[2], $values[3]]
             );
-            Database::commit();
         }
-
-        (new WriteAuditLogJob('owner', $this->actorId, null, 'plan.save', 'plan', $id, $code))->run();
-        return ListPlansJob::find($id);
+        return $id;
     }
 
     // Kosong / null = tanpa had

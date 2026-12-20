@@ -104,8 +104,9 @@ try {
     echo "3. Papan pemuka\n";
     $dash = $owner->get('owner/dashboard/summary')['data'];
     check('Vendor aktif = 2, koperasi = 3', $dash['vendors']['active'] === 2 && $dash['cooperatives_total'] === 3 && $dash['cooperatives_active'] === 3);
-    check('MRR = (99000 + 65000) / 12 + 4900 + 4900 + 1000 = 24466 sen', $dash['mrr'] === 24466);
-    check('Sejarah MRR 6 bulan, bulan terakhir = MRR semasa', count($dash['mrr_history']) === 6 && end($dash['mrr_history'])['amount'] === 24466);
+    // W8: V01 + add-on Pembekal 10000/tahun; V02 + POS 2 koperasi (2500 × 2) + Promosi 1000 sebulan
+    check('MRR = (99000 + 65000 + 10000) / 12 + 4900 + 4900 + 1000 + 2500 + 2500 + 1000 = 31300 sen', $dash['mrr'] === 31300);
+    check('Sejarah MRR 6 bulan, bulan terakhir = MRR semasa', count($dash['mrr_history']) === 6 && end($dash['mrr_history'])['amount'] === 31300);
     check('Langganan hampir tamat (≤ 30 hari): VENDOR02 sahaja', count($dash['expiring']) === 1 && $dash['expiring'][0]['vendor_code'] === 'VENDOR02');
 
     echo "4. Vendor\n";
@@ -144,7 +145,7 @@ try {
     check('3 koperasi semua vendor', $coops['data']['total'] === 3);
     check('Tapis vendor_id=2 → 2', $owner->get('owner/cooperatives/list', ['vendor_id' => 2])['data']['total'] === 2);
     $melati = $coops['data']['items'][0];
-    check('Modul aktif & template koperasi', $melati['modules'] === ['news', 'calendar', 'school_opening', 'whatsapp_sms'] && $melati['template_code'] === 'template1');
+    check('Modul aktif & template koperasi', $melati['modules'] === ['news', 'calendar', 'school_opening', 'whatsapp_sms', 'suppliers'] && $melati['template_code'] === 'template1');
     check('Tapis school_type=SJKC + q', $owner->get('owner/cooperatives/list', ['school_type' => 'SJKC', 'q' => 'chung'])['data']['total'] === 1);
 
     echo "6. Pelan & harga koperasi tambahan\n";
@@ -187,7 +188,7 @@ try {
 
     echo "7. Modul add-on\n";
     $modules = $owner->get('owner/modules/list')['data'];
-    check('8 modul, nama Cina dari lang/zh.php, keterangan dari translations', count($modules) === 8 && $modules[0]['names']['zh'] === Lang::fileValue('zh', 'module.news')
+    check('11 modul (8 + pos, suppliers, promotions W8), nama Cina dari lang/zh.php, keterangan dari translations', count($modules) === 11 && $modules[0]['names']['zh'] === Lang::fileValue('zh', 'module.news')
         && $modules[0]['descriptions']['ms'] === 'Pos berita kepada ibu bapa koperasi itu.' && $modules[0]['cooperative_count'] === 1);
     check('Kod tidak sah → errors.code', isset($owner->post('owner/modules/save', ['code' => 'Bad-Code', 'names' => ['ms' => 'X'], 'price_monthly' => 1, 'price_yearly' => 1])['errors']['code']));
     check('Kod pendua → errors.code', isset($owner->post('owner/modules/save', ['code' => 'news', 'names' => ['ms' => 'X'], 'price_monthly' => 1, 'price_yearly' => 1])['errors']['code']));

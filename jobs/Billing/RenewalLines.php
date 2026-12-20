@@ -64,11 +64,13 @@ class RenewalLines
             }
         }
 
+        // Add-on yang kini termasuk dalam pelan (pelan semasa / dijadualkan) berhenti pada pusingan — tidak dicaj dua kali (W8)
+        $planModuleIds = ModuleAccess::planModuleIds($planId);
         foreach ($items['module'] as $coopId => $rows) {
             foreach ($rows as $item) {
                 $coop = $byId[$coopId] ?? null;
                 $cancelling = (int) $item['cancel_at_period_end'] === 1 || (int) $item['module_active'] !== 1
-                    || $coop === null || $coop['number'] === null;
+                    || $coop === null || $coop['number'] === null || in_array((int) $item['ref_id'], $planModuleIds, true);
                 $price = $changed ? Subscriptions::cyclePrice($item, $cycle) : (int) $item['unit_price'];
                 $lines[] = self::line('module', $item, $item['code'], $coop, $price, $cancelling,
                     Invoices::text('billing.renewal_module', ['name' => Invoices::moduleName($item['code']), 'school' => $coop['school_name'] ?? '']));

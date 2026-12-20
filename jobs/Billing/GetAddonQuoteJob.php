@@ -21,6 +21,9 @@ class GetAddonQuoteJob
         if ($item === null) {
             throw new ValidationException(t('error.not_found'), [], 404);
         }
+        if ($item['included']) {
+            throw new ValidationException(t('addon.included_in_plan'));
+        }
         $prorata = (new CalculateProrataJob($subscription, $item['price']))->run();
         return [
             'item_name'        => $item['name'],

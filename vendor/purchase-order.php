@@ -2,6 +2,7 @@
 // Pesanan belian — draf (boleh sunting) → dipesan → terima barang (stok masuk automatik)
 require __DIR__ . '/../core/bootstrap.php';
 
+$moduleCode = 'suppliers'; // modul pilihan pelan / add-on (W8)
 $pageTitle = isset($_GET['id']) ? t('po.title') : t('po.create');
 $activeMenu = 'menu.suppliers';
 $backUrl = View::url('vendor/purchase-orders.php');

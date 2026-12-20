@@ -26,14 +26,13 @@ function loadPurchaseOrders() {
     });
 }
 
-Api.get('vendor/suppliers/list', { per_page: 100 }).then(function (res) {
-    if (res.ok) {
-        fillSelect('po-supplier', res.data.items, 'id', function (supplier) { return supplier.name; }, true);
-    }
-});
-
 bindListFilters('po-filters', poList, loadPurchaseOrders);
-onCooperativeReady(function () {
+onModuleReady(function () {
+    Api.get('vendor/suppliers/list', { per_page: 100 }).then(function (res) {
+        if (res.ok) {
+            fillSelect('po-supplier', res.data.items, 'id', function (supplier) { return supplier.name; }, true);
+        }
+    });
     poList.page = 1;
     loadPurchaseOrders();
 });

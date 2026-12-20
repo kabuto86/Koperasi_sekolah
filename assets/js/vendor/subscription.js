@@ -222,7 +222,7 @@ function loadPlanCompare() {
         var addons = res.data.addons.map(function (addon) {
             return {
                 code: addon.code,
-                name: addon.names[currentLang()] || addon.names.ms,
+                names: addon.names,
                 price_monthly: addon.price_monthly,
                 price_yearly: addon.price_yearly
             };

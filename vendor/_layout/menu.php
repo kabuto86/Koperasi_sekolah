@@ -1,6 +1,8 @@
 <?php
 // Menu sidebar vendor — pakej asas (PELAN 5.2).
 // 'roles' = peranan yang boleh nampak item (tiada = semua). Juruwang: POS & serah barang sahaja (PELAN 4)
+// 'module' = modul pilihan (W8): termasuk dalam pelan ATAU add-on per koperasi — berkunci jika koperasi semasa tiada akses
+//            (vendor-layout.js). Item tanpa 'module' = modul asas, semua pelan.
 return [
     [
         'title' => 'menu.section.main',
@@ -14,7 +16,7 @@ return [
         'items' => [
             ['key' => 'menu.products',    'icon' => 'bi-box-seam',     'url' => 'vendor/products.php', 'roles' => ['vendor_admin', 'coop_manager']],
             ['key' => 'menu.inventory',   'icon' => 'bi-boxes',        'url' => 'vendor/inventory.php', 'roles' => ['vendor_admin', 'coop_manager']],
-            ['key' => 'menu.suppliers',   'icon' => 'bi-truck',        'url' => 'vendor/suppliers.php', 'roles' => ['vendor_admin', 'coop_manager']],
+            ['key' => 'menu.suppliers',   'icon' => 'bi-truck',        'url' => 'vendor/suppliers.php', 'roles' => ['vendor_admin', 'coop_manager'], 'module' => 'suppliers'],
             ['key' => 'menu.school_kits', 'icon' => 'bi-backpack',     'url' => 'vendor/school-kits.php', 'roles' => ['vendor_admin', 'coop_manager']],
         ],
     ],
@@ -23,7 +25,7 @@ return [
         'items' => [
             ['key' => 'menu.orders',     'icon' => 'bi-bag-check',    'url' => 'vendor/orders.php', 'roles' => ['vendor_admin', 'coop_manager']],
             ['key' => 'menu.handover',   'icon' => 'bi-hand-index',   'url' => 'vendor/pos/handover.php'],
-            ['key' => 'menu.pos',        'icon' => 'bi-upc-scan',     'url' => 'vendor/pos/index.php'],
+            ['key' => 'menu.pos',        'icon' => 'bi-upc-scan',     'url' => 'vendor/pos/index.php', 'module' => 'pos'],
             ['key' => 'menu.customers',  'icon' => 'bi-people',       'url' => 'vendor/customers.php', 'roles' => ['vendor_admin', 'coop_manager']],
         ],
     ],
@@ -32,7 +34,7 @@ return [
         'items' => [
             ['key' => 'menu.payments',   'icon' => 'bi-credit-card',     'url' => 'vendor/payments.php', 'roles' => ['vendor_admin']],
             ['key' => 'menu.refunds',    'icon' => 'bi-arrow-return-left', 'url' => 'vendor/refunds.php', 'roles' => ['vendor_admin', 'coop_manager']],
-            ['key' => 'menu.promotions', 'icon' => 'bi-tag',             'url' => 'vendor/promotions.php', 'roles' => ['vendor_admin', 'coop_manager']],
+            ['key' => 'menu.promotions', 'icon' => 'bi-tag',             'url' => 'vendor/promotions.php', 'roles' => ['vendor_admin', 'coop_manager'], 'module' => 'promotions'],
             ['key' => 'menu.reports',    'icon' => 'bi-bar-chart',       'url' => 'vendor/reports.php', 'roles' => ['vendor_admin', 'coop_manager']],
         ],
     ],

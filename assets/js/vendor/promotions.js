@@ -102,7 +102,7 @@ bindForm(promoForm, 'vendor/promotions/save', function () {
 
 bindListFilters('promo-filters', promoList, loadPromotions);
 
-onCooperativeReady(function () {
+onModuleReady(function () {
     promoList.page = 1;
     loadPromotions();
 });

@@ -23,7 +23,13 @@ class CancelModuleJob
         $subscription = AddonItems::requireSubscription($this->vendorId);
         $coopId = (int) $this->cooperative['id'];
         $module = Database::fetchOne("SELECT id, code FROM modules WHERE code = ?", [$this->code]);
-        if ($module === null || !ModuleAccess::has($this->vendorId, $coopId, $module['code'])) {
+        // Hanya add-on yang dilanggan (modul yang termasuk dalam pelan tidak boleh dihentikan di sini — W8)
+        $subscribed = $module !== null && Database::fetchValue(
+            "SELECT 1 FROM cooperative_modules WHERE vendor_id = ? AND cooperative_id = ? AND module_id = ? AND status = 'active'
+                AND (ends_at IS NULL OR ends_at >= CURDATE())",
+            [$this->vendorId, $coopId, (int) $module['id']]
+        );
+        if (!$subscribed || !ModuleAccess::has($this->vendorId, $coopId, $module['code'])) {
             throw new ValidationException(t('error.not_found'), [], 404);
         }
         $flag = $this->undo ? 0 : 1;
