@@ -101,13 +101,15 @@ putenv('KOPERASI_MESSAGING_TEST_URL=' . $fakeBase);
 
 $tables = ['news_posts', 'clearance_sales', 'clearance_items', 'calendar_events', 'preorder_seasons', 'pickup_slots', 'messaging_settings',
     'notification_queue', 'cooperative_modules', 'email_queue', 'activity_logs', 'orders', 'order_items', 'order_status_logs', 'order_pickups',
-    'order_pickup_items', 'stock_levels', 'stock_movements', 'carts', 'cart_items', 'payments', 'login_attempts', 'rate_limits'];
+    'order_pickup_items', 'stock_levels', 'stock_movements', 'carts', 'cart_items', 'payments', 'login_attempts', 'rate_limits',
+    'subscriptions'];
 $snapshot = [];
 foreach ($tables as $table) {
     $snapshot[$table] = Database::fetchAll("SELECT * FROM $table");
 }
 $uploaded = [];
 clearTestLocks();
+alignSeedPeriods(); // modul add-on seed aktif pada mana-mana tarikh ujian (tempoh V02 seed tamat 10 Nov 2026)
 
 try {
     $v1 = vendorLogin($base, 'ahmad@niagasekolah.my');

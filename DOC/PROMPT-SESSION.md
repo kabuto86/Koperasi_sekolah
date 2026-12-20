@@ -674,6 +674,8 @@ Ikut peraturan umum. Session: W7 (arahan pengguna 20 Dis 2026 — "susah nak bac
 Reka bentuk pelan KEKAL: pelan beza harga & had sahaja; semua pelan dapat semua modul teras; add-on & template premium per koperasi.
 Jadual perbandingan dikongsi (partials/plan-compare.php + assets/js/plan-compare.js) di owner/plans.php & vendor/subscription.php.
 Betulkan teks ciri lalai yang mengelirukan (seed + migrasi 012). Kemas kini PELAN 14.
+Susulan (arahan "betulkan"): semua tools/verify-* mesti lulus pada sebarang tarikh & di Windows XAMPP — tarikh seed dialih relatif
+kepada hari ini dalam ujian (test-helpers), tiada /dev/null, mysqldump/openssl.cnf XAMPP dikesan. Kemas kini PELAN 15.
 ```
 
 ---

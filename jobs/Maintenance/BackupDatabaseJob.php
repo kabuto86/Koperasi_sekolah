@@ -45,10 +45,24 @@ class BackupDatabaseJob
         return $path;
     }
 
+    // config mysqldump_path. Nilai lalai 'mysqldump' tiada dalam PATH di Windows XAMPP → cuba xampp/mysql/bin/mysqldump.exe
+    // (folder bersebelahan xampp/php). Laluan penuh dalam config sentiasa diguna seperti ditetapkan.
+    public static function binary()
+    {
+        $path = (string) Config::get('mysqldump_path');
+        if ($path === 'mysqldump' && PHP_OS_FAMILY === 'Windows') {
+            $xampp = dirname(PHP_BINARY, 2) . '/mysql/bin/mysqldump.exe';
+            if (is_file($xampp)) {
+                return $xampp;
+            }
+        }
+        return $path;
+    }
+
     private function dump($database, $optionFile, $file)
     {
         $command = [
-            (string) Config::get('mysqldump_path'), '--defaults-extra-file=' . $optionFile,
+            self::binary(), '--defaults-extra-file=' . $optionFile,
             '--single-transaction', '--quick', '--no-tablespaces', '--skip-triggers', '--hex-blob',
             '--default-character-set=utf8mb4', (string) $database,
         ];

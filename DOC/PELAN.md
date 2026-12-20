@@ -998,6 +998,9 @@ cash_reminder = parent_name, child_name, short_code, expires_on, school_name.
 - Backup: `cron/backup-db.php` (harian, `flock`) → `BackupDatabaseJob`: `mysqldump --single-transaction --quick --no-tablespaces --skip-triggers --hex-blob`
   → gzip → `storage/backups/koperasi_saas-YYYYmmdd-HHiiss.sql.gz` (0600; `.part` → rename bila berjaya), kata laluan dalam fail pilihan sementara 0600
   (bukan baris arahan), simpan `backup_keep_days` (14). Salin ke luar pelayan. `mysqldump_path` untuk XAMPP Windows
+  (nilai lalai `mysqldump` di Windows → `xampp/mysql/bin/mysqldump.exe` dikesan automatik, `BackupDatabaseJob::binary()`)
+- Skrip `tools/verify-*` bebas tarikh: `alignSeedPeriods()` & `alignSeedClearanceSale()` (`tools/test-helpers.php`) mengalih tempoh
+  langganan, tarikh tamat modul & jualan murah seed relatif kepada hari ini; jadual dipulihkan di hujung. Jalankan SATU demi SATU (tidak serentak)
 - Ujian penembusan asas: setiap endpoint (230) — tanpa sesi 401, kaedah salah 405, POST tanpa CSRF 419, sesi kawasan lain 401, peranan 403, IDOR
   VENDOR02 → rekod VENDOR01 (± 5300 permintaan, 54 jadual tidak berubah), ibu bapa B → A, SQLi semua parameter, XSS nama produk/anak/terjemahan
 

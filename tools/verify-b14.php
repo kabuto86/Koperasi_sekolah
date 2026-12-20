@@ -149,9 +149,9 @@ function restoreBackup($file)
     };
     file_put_contents($options, "[client]\nuser=" . $quote($config['username']) . "\npassword=" . $quote($config['password'])
         . "\nhost=" . $quote($config['host']) . "\nport=" . (int) $config['port'] . "\n");
-    $mysql = preg_replace('/mysqldump(\.exe)?$/', 'mysql$1', (string) Config::get('mysqldump_path'));
+    $mysql = preg_replace('/mysqldump(\.exe)?$/', 'mysql$1', BackupDatabaseJob::binary());
     $process = proc_open([$mysql, '--defaults-extra-file=' . $options, '--default-character-set=utf8mb4', $config['database']],
-        [0 => ['pipe', 'r'], 1 => ['file', '/dev/null', 'w'], 2 => ['pipe', 'w']], $pipes);
+        [0 => ['pipe', 'r'], 1 => ['file', (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'), 'w'], 2 => ['pipe', 'w']], $pipes);
     $gz = gzopen($file, 'rb');
     while (!gzeof($gz)) {
         fwrite($pipes[0], gzread($gz, 65536));
@@ -191,7 +191,8 @@ $backup = (new BackupDatabaseJob($backupDir, 14))->run();
 $dump = gzdecode((string) file_get_contents($backup['file']));
 $dbConfig = require APP_ROOT . '/config/database.php';
 check('Fail .sql.gz dicipta (nama ikut corak, 0600) & sah gzip', is_file($backup['file']) && $dump !== false
-    && preg_match('#/koperasi_saas-\d{8}-\d{6}\.sql\.gz$#', $backup['file']) && (fileperms($backup['file']) & 0777) === 0600);
+    && preg_match('#/koperasi_saas-\d{8}-\d{6}\.sql\.gz$#', $backup['file'])
+    && (PHP_OS_FAMILY === 'Windows' || (fileperms($backup['file']) & 0777) === 0600)); // Windows tiada kebenaran Unix
 check('Kandungan: CREATE TABLE `orders`, INSERT INTO `vendors`, utf8mb4, "Dump completed"', strpos($dump, 'CREATE TABLE `orders`') !== false
     && strpos($dump, 'INSERT INTO `vendors`') !== false && strpos($dump, 'utf8mb4') !== false && strpos($dump, 'Dump completed') !== false);
 check('Kata laluan DB tiada dalam backup; fail pilihan sementara dibuang', strpos($dump, (string) $dbConfig['password']) === false

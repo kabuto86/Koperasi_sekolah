@@ -1592,7 +1592,16 @@ Disahkan:
 - `verify-b3` 100/101 & `verify-b12` gagal sebahagian — **bukan disebabkan W7**: seed menetapkan tempoh langganan VENDOR02 tamat 10 Nov 2026
   dan skrip mengandaikan tarikh ~6 Nov (prorata negatif, "hampir tamat"). Semakan pelan (`owner/plans/*`, `vendor/subscription/plans`) lulus
 
-Tertangguh: skrip `verify-*` bergantung pada tarikh hari ini berbanding tarikh tetap seed — perlu tarikh relatif (bukan kerja W7).
+Susulan — skrip ujian dibetulkan (arahan pengguna "betulkan", 20 Dis 2026):
+- `tools/test-helpers.php` — `ownerLogin` guna rahsia TOTP tersimpan bila owner sudah ada 2FA; `alignSeedPeriods()` (V01 tahunan mula
+  100 hari lalu, V02 bulanan mula 20 hari lalu; `cooperative_modules.ends_at` ikut) & `alignSeedClearanceSale()` (jualan murah seed sedang berjalan)
+- b3, b4, b6, b7, b12, b13 panggil penjajaran selepas snapshot; `subscriptions` / `cooperative_modules` / `clearance_sales` ditambah dalam snapshot
+- b12: nombor invois dijangka dari pembilang `invoice_seq_{tahun}` (bukan `-0003` tetap), `period_days` dikira (bukan 31)
+- Windows: b7/b10/b14 `NUL` ganti `/dev/null`; b14 semakan 0600 dilangkau di Windows, pemulihan guna `BackupDatabaseJob::binary()`;
+  b15 `openssl.cnf` XAMPP untuk jana kunci RSA
+- `jobs/Maintenance/BackupDatabaseJob.php` — `binary()`: `mysqldump_path` lalai di Windows → `xampp/mysql/bin/mysqldump.exe` jika wujud
+- Keputusan: **20/20 skrip lulus, 1 474 semakan, 0 gagal** (Windows XAMPP, 20 Dis 2026) · `check-ui` OK
+- Nota: jalankan skrip `verify-*` satu demi satu — dua skrip serentak (atau skrip dihenti separuh jalan) merosakkan data seed
 
 ---
 
@@ -1612,3 +1621,4 @@ Tertangguh: skrip `verify-*` bergantung pada tarikh hari ini berbanding tarikh t
 | 24 Okt 2026 | UI dahulu → backend & API → Flutter selepas desktop siap; prompt session per modul; simpan dalam `DOC/` | PELAN 3, PROMPT-SESSION, CLAUDE.md |
 | 6 Nov 2026 | Siapkan **semua** bahagian web yang belum siap sebelum apps; selepas ini hanya apps Flutter yang tinggal → Peringkat 2b W1–W6 | PELAN 3, 3.2, 11, 13 · PROMPT-SESSION W1–W6 · PROSES |
 | 20 Dis 2026 | Pelan susah dibaca (Asas / Pro / Premium ada apa). Reka bentuk pelan **kekal** (beza harga & had; semua modul teras dalam semua pelan; add-on per koperasi) — tambah jadual perbandingan owner & vendor, betulkan teks ciri lalai → W7 | PELAN 14 · PROMPT-SESSION W7 · PROSES |
+| 20 Dis 2026 | "Betulkan" — skrip `verify-*` gagal kerana tarikh seed tetap & Windows XAMPP; kini tarikh relatif dalam ujian, 20/20 lulus | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |
