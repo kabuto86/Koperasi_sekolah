@@ -52,17 +52,19 @@ $server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', APP_ROOT], [1
 $mailDir = sys_get_temp_dir() . '/kop-verify-b7-mail';
 @mkdir($mailDir);
 array_map('unlink', glob($mailDir . '/*.eml'));
-$smtp = proc_open([PHP_BINARY, __DIR__ . '/fake-smtp.php', (string) $smtpPort, $mailDir], [1 => ['file', '/dev/null', 'w'], 2 => ['file', $log . '.smtp', 'w']], $smtpPipes);
+$smtp = proc_open([PHP_BINARY, __DIR__ . '/fake-smtp.php', (string) $smtpPort, $mailDir], [1 => ['file', (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'), 'w'], 2 => ['file', $log . '.smtp', 'w']], $smtpPipes);
 usleep(900000);
 
 $tables = ['orders', 'order_items', 'order_status_logs', 'stock_levels', 'stock_movements', 'carts', 'cart_items', 'promotions',
     'preorder_seasons', 'pickup_slots', 'calendar_events', 'email_queue', 'platform_settings', 'cooperative_settings', 'products',
-    'children', 'customers', 'cooperatives'];
+    'children', 'customers', 'cooperatives', 'subscriptions', 'cooperative_modules', 'clearance_sales'];
 $snapshot = [];
 foreach ($tables as $table) {
     $snapshot[$table] = Database::fetchAll("SELECT * FROM $table");
 }
 clearTestLocks();
+alignSeedPeriods();
+alignSeedClearanceSale();
 emptyCarts();
 Database::execute('DELETE FROM carts');
 Database::execute('DELETE FROM email_queue');

@@ -155,6 +155,11 @@ foreach ($tables as $table) {
 clearTestLocks();
 Database::execute("DELETE FROM rate_limits WHERE bucket_key LIKE 'invoice_check:%' OR bucket_key LIKE 'webhook:%'");
 $today = date('Y-m-d');
+$periods = alignSeedPeriods(); // tempoh seed relatif kepada hari ini (V01 tahunan, V02 bulanan hampir tamat)
+$v1Renewal = BillingPeriod::addDays($periods[1][1], 1);
+// Invois pertama ujian ini: pembilang invoice_seq_{tahun semasa} + 1 (seed: 2 invois tahun 2026; tahun baharu bermula 0001)
+$nextInvoiceNo = sprintf('INV-%s-%04d', date('Y'), (int) Database::fetchValue("SELECT setting_value FROM platform_settings WHERE setting_key = ?",
+    ['invoice_seq_' . date('Y')]) + 1);
 
 try {
     list($owner) = ownerLogin($base, 'owner@koperasiku.my');
@@ -207,8 +212,8 @@ try {
     echo "3. Tukar pelan (berkuat kuasa pada pembaharuan)\n";
     $res = $v1->post('vendor/subscription/change', ['plan_id' => 1, 'billing_cycle' => 'monthly']);
     $pending = $res['data']['pending_change'] ?? null;
-    check('V01 → Asas bulanan: dijadualkan pada 2027-01-05; anggaran dihargakan semula bulanan (4900 + 1500 + 500 + 2000 + 2500)', ok($res)
-        && $pending['plan_name'] === 'Asas' && $pending['billing_cycle'] === 'monthly' && $pending['effective_at'] === '2027-01-05'
+    check('V01 → Asas bulanan: dijadualkan pada ' . $v1Renewal . '; anggaran dihargakan semula bulanan (4900 + 1500 + 500 + 2000 + 2500)', ok($res)
+        && $pending['plan_name'] === 'Asas' && $pending['billing_cycle'] === 'monthly' && $pending['effective_at'] === $v1Renewal
         && $res['data']['renewal']['subtotal'] === 11400 && (int) sub(1)['plan_id'] === 2);
     check('Log aktiviti subscription_change (peringkat vendor)', (int) Database::fetchValue(
         "SELECT COUNT(*) FROM activity_logs WHERE vendor_id = 1 AND action = 'subscription_change' AND cooperative_id IS NULL") === 1);
@@ -241,7 +246,7 @@ try {
     $sub2 = sub(2);
     $expected = prorata(1500, $sub2['current_period_start'], $sub2['current_period_end']);
     $quote = $v2->get('vendor/addons/quote', $c3 + ['item_type' => 'module', 'code' => 'news'])['data'] ?? [];
-    check('Anggaran news: 1500 × baki hari / hari tempoh = ' . $expected . ' + SST', $quote['amount'] === $expected && $quote['period_days'] === 31
+    check('Anggaran news: 1500 × baki hari / hari tempoh = ' . $expected . ' + SST', $quote['amount'] === $expected && $quote['period_days'] === BillingPeriod::days($sub2['current_period_start'], $sub2['current_period_end'])
         && $quote['tax'] === (int) round($expected * 0.08) && $quote['total'] === $expected + $quote['tax'] && $quote['owned'] === false
         && $quote['period_end'] === $sub2['current_period_end'] && $quote['is_trial'] === false);
     check('Anggaran kod tidak wujud / template percuma → 404', $v2->status('vendor/addons/quote', $c3 + ['item_type' => 'module', 'code' => 'tiada']) === 404
@@ -250,8 +255,8 @@ try {
     $res = $v2->post('vendor/addons/subscribe', $c3 + ['item_type' => 'module', 'code' => 'news']);
     $newsInvoice = invoice($res['data']['invoice_id'] ?? 0);
     $newsLines = lines($newsInvoice['id'] ?? 0);
-    check('Langgan news: invois INV-' . date('Y') . '-0003 issued, jumlah = anggaran, tarikh akhir +7 hari 23:59:59', ok($res)
-        && $res['data']['invoice_no'] === 'INV-' . date('Y') . '-0003' && $res['data']['total'] === $quote['total']
+    check('Langgan news: invois ' . $nextInvoiceNo . ' issued, jumlah = anggaran, tarikh akhir +7 hari 23:59:59', ok($res)
+        && $res['data']['invoice_no'] === $nextInvoiceNo && $res['data']['total'] === $quote['total']
         && $newsInvoice['status'] === 'issued' && $newsInvoice['due_at'] === BillingPeriod::addDays($today, 7) . ' 23:59:59'
         && (float) $newsInvoice['sst_rate'] === 8.0);
     check('Baris invois: modul, koperasi 3, prorata, penerangan snapshot', count($newsLines) === 1 && $newsLines[0]['item_type'] === 'module'
@@ -322,13 +327,13 @@ try {
     check('Modul tamat (ends_at lepas) → tiada akses, hilang dari menu & store', !ModuleAccess::has(1, 1, 'news')
         && !in_array('news', $v1->get('vendor/modules/active', $c1)['data']['modules'], true)
         && !in_array('news', $guest->get('store/school', ['slug' => 'sk-taman-melati'])['data']['modules'], true));
-    Database::execute("UPDATE cooperative_modules SET ends_at = '2027-01-04' WHERE cooperative_id = 1 AND module_id = 1");
+    Database::execute("UPDATE cooperative_modules SET ends_at = ? WHERE cooperative_id = 1 AND module_id = 1", [$periods[1][1]]);
     check('Juruwang boleh membaca modules/active (menu POS)', ok($cashier1->get('vendor/modules/active', $c1)));
 
     echo "6. Invois vendor\n";
     $list2 = $v2->get('vendor/invoices/list')['data'] ?? [];
     $list1 = $v1->get('vendor/invoices/list')['data'] ?? [];
-    check('V02 nampak invois sendiri sahaja (+ line_count); V01 hanya INV-' . date('Y') . '-0001', $list2['total'] === 4
+    check('V02 nampak invois sendiri sahaja (+ line_count); V01 hanya INV-2026-0001', $list2['total'] === 4
         && count(array_unique(array_column($list2['items'], 'vendor_id'))) === 1 && $list2['items'][0]['vendor_id'] === 2
         && isset($list2['items'][0]['line_count']) && $list1['total'] === 1 && $list1['items'][0]['invoice_no'] === 'INV-2026-0001');
     $detail = $v2->get('vendor/invoices/get', ['id' => $newsInvoice['id']])['data'] ?? [];

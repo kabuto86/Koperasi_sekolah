@@ -43,12 +43,14 @@ $server = proc_open([PHP_BINARY, '-S', '127.0.0.1:' . $port, '-t', APP_ROOT], [1
 usleep(700000);
 
 $tables = ['children', 'carts', 'cart_items', 'products', 'categories', 'stock_levels', 'school_kits', 'cooperatives', 'vendors',
-    'news_posts', 'cooperative_modules'];
+    'news_posts', 'cooperative_modules', 'subscriptions', 'clearance_sales'];
 $snapshot = [];
 foreach ($tables as $table) {
     $snapshot[$table] = Database::fetchAll("SELECT * FROM $table");
 }
 clearTestLocks();
+alignSeedPeriods();
+alignSeedClearanceSale();
 // Data ujian bermula dari keadaan seed: troli kosong, Adam (D1) tahun 2027 → kit D1 2027
 Database::execute('DELETE FROM cart_items');
 Database::execute('DELETE FROM carts');

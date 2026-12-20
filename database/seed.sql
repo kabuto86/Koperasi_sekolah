@@ -126,9 +126,9 @@ INSERT INTO translations (language_code, translation_key, value) VALUES
 -- ---------------------------------------------------------------------
 
 INSERT INTO plans (id, code, name, price_monthly, price_yearly, max_cooperatives, max_products, max_staff, features_json, is_active, sort_order) VALUES
-(1, 'ASAS',    'Asas',    4900,  49000,  2,    300,  3,    '["Store ibu bapa","Kit sekolah","Serah barang"]', 1, 1),
-(2, 'PRO',     'Pro',     9900,  99000,  5,    2000, 10,   '["Semua dalam Asas","POS kaunter","Laporan penuh"]', 1, 2),
-(3, 'PREMIUM', 'Premium', 19900, 199000, NULL, NULL, NULL, '["Semua dalam Pro","Koperasi tanpa had","Sokongan keutamaan"]', 1, 3);
+(1, 'ASAS',    'Asas',    4900,  49000,  2,    300,  3,    '["Semua modul teras termasuk","Sesuai untuk 1–2 sekolah"]', 1, 1),
+(2, 'PRO',     'Pro',     9900,  99000,  5,    2000, 10,   '["Semua dalam Asas","Had lebih tinggi untuk vendor yang berkembang"]', 1, 2),
+(3, 'PREMIUM', 'Premium', 19900, 199000, NULL, NULL, NULL, '["Semua dalam Pro","Koperasi, produk & kakitangan tanpa had","Sokongan keutamaan"]', 1, 3);
 
 INSERT INTO plan_coop_tiers (id, plan_id, from_coop, to_coop, price_monthly, price_yearly) VALUES
 (1, 1, 2, NULL, 4900, 49000),

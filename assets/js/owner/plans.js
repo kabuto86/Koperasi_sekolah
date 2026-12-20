@@ -4,11 +4,13 @@ var planForm = document.getElementById('plan-form');
 
 function loadPlans() {
     tableLoading('plans-body', 7);
-    Api.get('owner/plans/list').then(function (res) {
+    Promise.all([Api.get('owner/plans/list'), Api.get('owner/modules/list')]).then(function (results) {
+        var res = results[0];
         if (!res.ok) {
             showToast(res.error, 'danger');
             return;
         }
+        renderCompare(res.data, results[1].ok ? results[1].data : []);
         renderTable('plans-body', res.data, [
             { render: function (row) { return createStack(row.name, row.code); } },
             { className: 'text-end', render: function (row) { return formatRM(row.price_monthly); } },
@@ -19,6 +21,21 @@ function loadPlans() {
             { className: 'text-end text-nowrap', render: function (row) { return planActions(row); } }
         ]);
     });
+}
+
+// Perbandingan: pelan aktif sahaja; add-on = modul aktif bukan teras (harga per koperasi)
+function renderCompare(plans, modules) {
+    var addons = modules.filter(function (module) {
+        return module.is_active && !module.is_core;
+    }).map(function (module) {
+        return {
+            code: module.code,
+            name: module.names[currentLang()] || module.names.ms,
+            price_monthly: module.price_monthly,
+            price_yearly: module.price_yearly
+        };
+    });
+    renderPlanCompare(plans.filter(function (plan) { return plan.is_active; }), addons, null);
 }
 
 function limitText(value) {

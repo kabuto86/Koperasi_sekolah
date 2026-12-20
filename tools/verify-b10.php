@@ -73,7 +73,7 @@ function jsTotals(array $cases)
         . "})));\n";
     $file = tempnam(sys_get_temp_dir(), 'kopjs') . '.js';
     file_put_contents($file, $script);
-    $out = shell_exec('node ' . escapeshellarg($file) . ' 2>/dev/null');
+    $out = shell_exec('node ' . escapeshellarg($file) . ' 2>' . (PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null'));
     @unlink($file);
     return $out ? json_decode(trim($out), true) : null;
 }

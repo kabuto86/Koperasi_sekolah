@@ -69,8 +69,14 @@ $publicKeyFile = sys_get_temp_dir() . '/kop-verify-b15-public.pem';
 @unlink($stateFile);
 
 // Akaun perkhidmatan Firebase palsu: kunci RSA baharu; FCM palsu menyemak tandatangan JWT dengan kunci awamnya
-$key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-openssl_pkey_export($key, $privatePem);
+// Windows XAMPP: openssl_pkey_new perlukan openssl.cnf (OPENSSL_CONF atau php/extras/ssl/openssl.cnf)
+$opensslOptions = ['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA];
+$opensslConf = getenv('OPENSSL_CONF') ?: dirname(PHP_BINARY) . '/extras/ssl/openssl.cnf';
+if (is_file($opensslConf)) {
+    $opensslOptions['config'] = $opensslConf;
+}
+$key = openssl_pkey_new($opensslOptions);
+openssl_pkey_export($key, $privatePem, null, $opensslOptions);
 file_put_contents($publicKeyFile, openssl_pkey_get_details($key)['key']);
 file_put_contents($accountFile, json_encode(['type' => 'service_account', 'project_id' => 'koperasiku-ujian',
     'client_email' => 'push@koperasiku-ujian.iam.gserviceaccount.com', 'private_key' => $privatePem]));
@@ -231,7 +237,7 @@ try {
     $idor = $parentA->post('store/devices/revoke', ['id' => $tokenBId]);
     check('IDOR: A membatal token B → 404, token B kekal sah', !ok($idor) && ok($appB->get('store/session', $melati))
         && Database::fetchValue("SELECT revoked_at FROM api_tokens WHERE id = ?", [$tokenBId]) === null);
-    check('B tidak nampak peranti A', count(array_filter($appB->get('store/devices/list')['data']['items'], function ($item) use ($tokenAId) {
+    check('B tidak nampak peranti A', count(array_filter($appB->get('store/devices/list')['data']['items'] ?? [], function ($item) use ($tokenAId) {
         return $item['id'] === $tokenAId;
     })) === 0);
     $extra = issueToken($guest, 'siti@contoh.my', 'Tablet lama')['data'];

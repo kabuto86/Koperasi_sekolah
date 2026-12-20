@@ -667,6 +667,17 @@ Ikut peraturan umum. Session: W6. Prasyarat: W5 ✅.
 Jalankan semua tools/verify-*.php, check-ui, audit UI (axe) semua halaman baharu. Tiada lagi perkara web "tertangguh" dalam PROSES.md.
 ```
 
+## W7 — Jadual perbandingan pelan ✅ (20 Dis 2026 — lihat PROSES.md)
+
+```
+Ikut peraturan umum. Session: W7 (arahan pengguna 20 Dis 2026 — "susah nak baca pelan Asas / Pro / Premium ada apa").
+Reka bentuk pelan KEKAL: pelan beza harga & had sahaja; semua pelan dapat semua modul teras; add-on & template premium per koperasi.
+Jadual perbandingan dikongsi (partials/plan-compare.php + assets/js/plan-compare.js) di owner/plans.php & vendor/subscription.php.
+Betulkan teks ciri lalai yang mengelirukan (seed + migrasi 012). Kemas kini PELAN 14.
+Susulan (arahan "betulkan"): semua tools/verify-* mesti lulus pada sebarang tarikh & di Windows XAMPP — tarikh seed dialih relatif
+kepada hari ini dalam ujian (test-helpers), tiada /dev/null, mysqldump/openssl.cnf XAMPP dikesan. Kemas kini PELAN 15.
+```
+
 ---
 
 # PERINGKAT 3 — APPS FLUTTER (hanya selepas Peringkat 1 & 2 ✅)

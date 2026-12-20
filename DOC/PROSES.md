@@ -6,7 +6,7 @@
 
 **Status keseluruhan:** **Peringkat 2b siap** (W1–W6) — semua bahagian web lengkap; yang tinggal hanya apps Flutter (F1–F4) · **Peringkat 1 siap** (U1–U7) · **Peringkat 2 siap** (B1–B15) — skema & core (B1), auth sebenar (B2), panel owner (B3), katalog & inventori vendor (B4), kit sekolah (B5), store ibu bapa: anak, katalog, kit, troli (B6), checkout tunai, pesanan & queue e-mel (B7), payment gateway + webhook (B8), pesanan vendor & serah barang (B9), POS kaunter & promosi (B10), refund & laporan (B11), langganan & invois vendor + cron (B12), modul add-on (B13), terjemahan & pengerasan keselamatan (B14), API token apps Flutter & push (B15) — **semua laluan web sebenar, mock dibuang; API apps sedia ([API.md](API.md))**
 **Peringkat 2b — Web lengkap** (W1–W6, arahan pengguna 6 Nov 2026): semua perkara web yang tertangguh disiapkan sebelum apps
-**Session terakhir siap:** W6 — Semakan web menyeluruh
+**Session terakhir siap:** W7 — Jadual perbandingan pelan (arahan pengguna 20 Dis 2026)
 **Session seterusnya:** **F1 — UI Flutter** (Peringkat 3 — hanya apps yang tinggal)
 
 Petunjuk: ⬜ belum mula · 🟡 sedang berjalan · ✅ siap · ⛔ tersekat
@@ -63,6 +63,7 @@ Petunjuk: ⬜ belum mula · 🟡 sedang berjalan · ✅ siap · ⛔ tersekat
 | W4 | Modul laporan lanjutan, keahlian, halaman apps vendor | ✅ | 6 Nov 2026 | (lihat git log) | 12 endpoint, 4 folder job baharu (21 fail), migrasi 010 (4 jadual keahlian → 80 jadual), tiada lagi halaman "akan datang", `tools/verify-w4.php` 41/41 lulus |
 | W5 | Template store 2 & 3 + pratonton | ✅ | 6 Nov 2026 | (lihat git log) | `templates/template2` (Ceria) & `template3` (Klasik), gambar pratonton sebenar, migrasi 011, `tools/verify-w5.php` 19/19 lulus |
 | W6 | Semakan web menyeluruh | ✅ | 6 Nov 2026 | (lihat git log) | 20 skrip `verify-*` lulus (1 586 semakan), `check-ui` OK (2042 kunci × 4), audit UI 712 halaman-paparan, 0 perkara web tertangguh |
+| W7 | Jadual perbandingan pelan (owner & vendor) | ✅ | 20 Dis 2026 | (lihat git log) | `partials/plan-compare.php` + `assets/js/plan-compare.js`, `addons` dalam `vendor/subscription/plans`, migrasi 012 (teks ciri), 16 kunci × 4 bahasa |
 
 ## Peringkat 3 — Apps Flutter (selepas Peringkat 1 & 2 siap)
 
@@ -1569,6 +1570,39 @@ imbas QR / barcode dengan kamera (apps F1), pemilih koperasi POS < 768 px (reka 
 
 Tertangguh: tiada. **Seterusnya: F1 — UI Flutter.**
 
+### W7 — Jadual perbandingan pelan (20 Dis 2026)
+
+Arahan pengguna: halaman pelan owner & langganan vendor susah dibaca — tidak jelas pelan Asas / Pro / Premium mendapat apa.
+Keputusan pengguna: **reka bentuk pelan kekal** (pelan beza harga & had sahaja; semua pelan dapat semua modul teras; add-on per koperasi) —
+hanya paparan dijelaskan (PELAN 14).
+
+Dibuat:
+- `partials/plan-compare.php` — kad "Perbandingan pelan"; senarai modul teras diambil dari `vendor/_layout/menu.php` (18, satu sumber)
+- `assets/js/plan-compare.js` — `renderPlanCompare(plans, addons, currentPlanId)`: harga (+ jimat tahunan), had, 18 modul teras ✔ setiap
+  pelan, add-on aktif (harga per koperasi, satu sel merentas lajur), template premium, ciri teks owner; pelan semasa vendor ditanda
+- `owner/plans.php` + `assets/js/owner/plans.js` — jadual di bawah senarai pelan (pelan aktif + modul aktif bukan teras)
+- `vendor/subscription.php` + `assets/js/vendor/subscription.js` — jadual sentiasa dipapar (juga bila tiada pelan); muat semula selepas tukar pelan
+- `jobs/Billing/ListVendorPlansJob.php` — `addons` (kod, nama 4 bahasa, harga bulanan & tahunan); tiada data vendor lain
+- `database/seed.sql` + `migrations/012-plan-features.sql` — teks ciri lalai diperbetul (Pro tidak lagi menulis "POS kaunter" / "Laporan penuh"
+  yang sebenarnya ada dalam semua pelan); migrasi hanya mengubah teks yang masih sama seperti seed asal
+- `lang/*.php` — 16 kunci `plan_compare.*` baharu + `plan.features_help` dikemas kini (4 bahasa)
+
+Disahkan:
+- `check-ui` OK (2058 kunci × 4) · `php -l` · Playwright: owner/plans 1366 px & vendor/subscription 1366/375 px — 0 ralat konsol, 0 skrol mendatar
+- `verify-b3` 100/101 & `verify-b12` gagal sebahagian — **bukan disebabkan W7**: seed menetapkan tempoh langganan VENDOR02 tamat 10 Nov 2026
+  dan skrip mengandaikan tarikh ~6 Nov (prorata negatif, "hampir tamat"). Semakan pelan (`owner/plans/*`, `vendor/subscription/plans`) lulus
+
+Susulan — skrip ujian dibetulkan (arahan pengguna "betulkan", 20 Dis 2026):
+- `tools/test-helpers.php` — `ownerLogin` guna rahsia TOTP tersimpan bila owner sudah ada 2FA; `alignSeedPeriods()` (V01 tahunan mula
+  100 hari lalu, V02 bulanan mula 20 hari lalu; `cooperative_modules.ends_at` ikut) & `alignSeedClearanceSale()` (jualan murah seed sedang berjalan)
+- b3, b4, b6, b7, b12, b13 panggil penjajaran selepas snapshot; `subscriptions` / `cooperative_modules` / `clearance_sales` ditambah dalam snapshot
+- b12: nombor invois dijangka dari pembilang `invoice_seq_{tahun}` (bukan `-0003` tetap), `period_days` dikira (bukan 31)
+- Windows: b7/b10/b14 `NUL` ganti `/dev/null`; b14 semakan 0600 dilangkau di Windows, pemulihan guna `BackupDatabaseJob::binary()`;
+  b15 `openssl.cnf` XAMPP untuk jana kunci RSA
+- `jobs/Maintenance/BackupDatabaseJob.php` — `binary()`: `mysqldump_path` lalai di Windows → `xampp/mysql/bin/mysqldump.exe` jika wujud
+- Keputusan: **20/20 skrip lulus, 1 474 semakan, 0 gagal** (Windows XAMPP, 20 Dis 2026) · `check-ui` OK
+- Nota: jalankan skrip `verify-*` satu demi satu — dua skrip serentak (atau skrip dihenti separuh jalan) merosakkan data seed
+
 ---
 
 ## Log perubahan pengguna
@@ -1586,3 +1620,5 @@ Tertangguh: tiada. **Seterusnya: F1 — UI Flutter.**
 | 24 Okt 2026 | Repo projek `kabuto86/Koperasi_sekolah`; setiap kerja siap di-push | CLAUDE.md |
 | 24 Okt 2026 | UI dahulu → backend & API → Flutter selepas desktop siap; prompt session per modul; simpan dalam `DOC/` | PELAN 3, PROMPT-SESSION, CLAUDE.md |
 | 6 Nov 2026 | Siapkan **semua** bahagian web yang belum siap sebelum apps; selepas ini hanya apps Flutter yang tinggal → Peringkat 2b W1–W6 | PELAN 3, 3.2, 11, 13 · PROMPT-SESSION W1–W6 · PROSES |
+| 20 Dis 2026 | Pelan susah dibaca (Asas / Pro / Premium ada apa). Reka bentuk pelan **kekal** (beza harga & had; semua modul teras dalam semua pelan; add-on per koperasi) — tambah jadual perbandingan owner & vendor, betulkan teks ciri lalai → W7 | PELAN 14 · PROMPT-SESSION W7 · PROSES |
+| 20 Dis 2026 | "Betulkan" — skrip `verify-*` gagal kerana tarikh seed tetap & Windows XAMPP; kini tarikh relatif dalam ujian, 20/20 lulus | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |

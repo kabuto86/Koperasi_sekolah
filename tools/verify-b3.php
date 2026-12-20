@@ -36,7 +36,8 @@ usleep(700000);
 $savedUsers = Database::fetchAll("SELECT id, totp_secret, totp_last_step FROM platform_users");
 $savedCodes = Database::fetchAll("SELECT user_type, user_id, code_hash, used_at, created_at FROM totp_recovery_codes WHERE user_type = 'owner'");
 $savedVendors = Database::fetchAll("SELECT id, status FROM vendors");
-$savedSubscriptions = Database::fetchAll("SELECT id, status FROM subscriptions");
+$savedSubscriptions = Database::fetchAll("SELECT id, status, current_period_start, current_period_end FROM subscriptions");
+$savedModuleEnds = Database::fetchAll("SELECT vendor_id, cooperative_id, module_id, ends_at FROM cooperative_modules");
 $savedSettings = Database::fetchAll("SELECT setting_key, setting_value FROM platform_settings");
 $savedGateways = Database::fetchAll("SELECT code, is_enabled_for_vendors FROM payment_gateways");
 $savedTemplates = Database::fetchAll("SELECT id, name, description, price_monthly, price_yearly, is_free, is_active FROM templates");
@@ -47,6 +48,7 @@ $maxAuditId = (int) Database::fetchValue("SELECT COALESCE(MAX(id), 0) FROM audit
 $maxEmailId = (int) Database::fetchValue("SELECT COALESCE(MAX(id), 0) FROM email_queue");
 clearTestLocks();
 Database::execute("UPDATE platform_users SET totp_secret = NULL, totp_last_step = NULL");
+alignSeedPeriods(); // V02 hampir tamat, V01 tidak — pada mana-mana tarikh ujian
 
 try {
     list($owner, $ownerSecret) = ownerLogin($base, 'owner@koperasiku.my');
@@ -104,7 +106,7 @@ try {
     check('Vendor aktif = 2, koperasi = 3', $dash['vendors']['active'] === 2 && $dash['cooperatives_total'] === 3 && $dash['cooperatives_active'] === 3);
     check('MRR = (99000 + 65000) / 12 + 4900 + 4900 + 1000 = 24466 sen', $dash['mrr'] === 24466);
     check('Sejarah MRR 6 bulan, bulan terakhir = MRR semasa', count($dash['mrr_history']) === 6 && end($dash['mrr_history'])['amount'] === 24466);
-    check('Langganan hampir tamat: VENDOR02 (10 Nov)', count($dash['expiring']) === 1 && $dash['expiring'][0]['vendor_code'] === 'VENDOR02');
+    check('Langganan hampir tamat (≤ 30 hari): VENDOR02 sahaja', count($dash['expiring']) === 1 && $dash['expiring'][0]['vendor_code'] === 'VENDOR02');
 
     echo "4. Vendor\n";
     $vendors = $owner->get('owner/vendors/list');
@@ -314,7 +316,12 @@ try {
         Database::execute("UPDATE vendors SET status = ? WHERE id = ?", [$vendor['status'], $vendor['id']]);
     }
     foreach ($savedSubscriptions as $sub) {
-        Database::execute("UPDATE subscriptions SET status = ? WHERE id = ?", [$sub['status'], $sub['id']]);
+        Database::execute("UPDATE subscriptions SET status = ?, current_period_start = ?, current_period_end = ? WHERE id = ?",
+            [$sub['status'], $sub['current_period_start'], $sub['current_period_end'], $sub['id']]);
+    }
+    foreach ($savedModuleEnds as $row) {
+        Database::execute("UPDATE cooperative_modules SET ends_at = ? WHERE vendor_id = ? AND cooperative_id = ? AND module_id = ?",
+            [$row['ends_at'], $row['vendor_id'], $row['cooperative_id'], $row['module_id']]);
     }
     foreach ($savedSettings as $setting) {
         Database::execute("UPDATE platform_settings SET setting_value = ? WHERE setting_key = ?", [$setting['setting_value'], $setting['setting_key']]);

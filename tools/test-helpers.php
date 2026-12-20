@@ -191,6 +191,11 @@ function ownerLogin($base, $email, $secret = null)
         $secret = $res['data']['setup']['secret'];
         $browser->post('owner/auth/verify-2fa', ['code' => totpNow($secret)]);
     } else {
+        // 2FA sudah disediakan di luar skrip (cth. log masuk manual) → baca rahsia tersimpan (disulitkan), seperti tools/dev-totp.php
+        if ($secret === null) {
+            $encrypted = Database::fetchValue("SELECT totp_secret FROM platform_users WHERE email = ?", [strtolower($email)]);
+            $secret = $encrypted === null ? null : Crypto::decrypt($encrypted);
+        }
         $browser->post('owner/auth/verify-2fa', ['code' => totpNow($secret, 1)]);
     }
     return [$browser, $secret];
@@ -212,6 +217,41 @@ function storeLogin($base, $login, $password = 'Demo@12345')
     $res = $browser->post('store/auth/login', ['login' => $login, 'password' => $password]);
     $browser->page('store/index.php');
     return [$browser, $res];
+}
+
+// Seed menetapkan tempoh langganan pada tarikh tetap (V01 tahunan 2026-01-05 → 2027-01-04, V02 bulanan 2026-10-11 → 2026-11-10),
+// sesuai untuk ujian sekitar Nov 2026. Supaya ujian lulus pada mana-mana tarikh, tempoh dialih relatif kepada hari ini dengan
+// bentuk yang sama: V01 tahunan jauh dari tamat (> 30 hari, tiada draf pembaharuan), V02 bulanan "hampir tamat" (≤ 30 hari, > 7 hari).
+// Modul aktif yang tamat bersama tempoh lama dialih ke tarikh akhir baharu. Panggil SELEPAS snapshot jadual (dipulihkan di hujung).
+// Pulangkan [vendor_id => [start, end]].
+function alignSeedPeriods()
+{
+    $today = date('Y-m-d');
+    $plan = [1 => [-100, 'yearly'], 2 => [-20, 'monthly']];
+    $result = [];
+    foreach ($plan as $vendorId => $shape) {
+        $sub = Database::fetchOne("SELECT id, billing_cycle, current_period_end FROM subscriptions WHERE vendor_id = ? ORDER BY id DESC LIMIT 1",
+            [$vendorId]);
+        if ($sub === null || $sub['billing_cycle'] !== $shape[1]) {
+            continue;
+        }
+        $start = BillingPeriod::addDays($today, $shape[0]);
+        $end = BillingPeriod::endFor($start, $shape[1]);
+        Database::execute("UPDATE cooperative_modules SET ends_at = ? WHERE vendor_id = ? AND ends_at = ?",
+            [$end, $vendorId, $sub['current_period_end']]);
+        Database::execute("UPDATE subscriptions SET current_period_start = ?, current_period_end = ? WHERE id = ?",
+            [$start, $end, (int) $sub['id']]);
+        $result[$vendorId] = [$start, $end];
+    }
+    return $result;
+}
+
+// Jualan murah seed (id 1, SMK Seri Indah) sentiasa sedang berjalan: mula 30 hari lalu, tamat 10 hari lagi.
+// Panggil SELEPAS snapshot jadual clearance_sales (dipulihkan di hujung).
+function alignSeedClearanceSale()
+{
+    Database::execute("UPDATE clearance_sales SET starts_at = ?, ends_at = ? WHERE id = 1",
+        [BillingPeriod::addDays(date('Y-m-d'), -30) . ' 00:00:00', BillingPeriod::addDays(date('Y-m-d'), 10) . ' 23:59:59']);
 }
 
 function clearTestLocks()
