@@ -676,6 +676,7 @@ Jadual perbandingan dikongsi (partials/plan-compare.php + assets/js/plan-compare
 Betulkan teks ciri lalai yang mengelirukan (seed + migrasi 012). Kemas kini PELAN 14.
 Susulan (arahan "betulkan"): semua tools/verify-* mesti lulus pada sebarang tarikh & di Windows XAMPP — tarikh seed dialih relatif
 kepada hari ini dalam ujian (test-helpers), tiada /dev/null, mysqldump/openssl.cnf XAMPP dikesan. Kemas kini PELAN 15.
+Setiap session yang mengubah CSS/JS WAJIB menaikkan config asset_version (W7 terlupa → jadual kekal "Memuatkan..." dari cache).
 ```
 
 ---

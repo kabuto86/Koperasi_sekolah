@@ -1603,6 +1603,9 @@ Susulan — skrip ujian dibetulkan (arahan pengguna "betulkan", 20 Dis 2026):
 - Keputusan: **20/20 skrip lulus, 1 474 semakan, 0 gagal** (Windows XAMPP, 20 Dis 2026) · `check-ui` OK
 - Nota: jalankan skrip `verify-*` satu demi satu — dua skrip serentak (atau skrip dihenti separuh jalan) merosakkan data seed
 
+Pembetulan: `config/app.php` `asset_version` 17 → 18. W7 mengubah `owner/plans.js` & `vendor/subscription.js` tanpa menaikkan versi —
+pelayar pengguna memakai JS lama dari cache, jadual perbandingan kekal "Memuatkan...". **Setiap perubahan CSS/JS wajib menaikkan `asset_version`.**
+
 ---
 
 ## Log perubahan pengguna
@@ -1622,3 +1625,4 @@ Susulan — skrip ujian dibetulkan (arahan pengguna "betulkan", 20 Dis 2026):
 | 6 Nov 2026 | Siapkan **semua** bahagian web yang belum siap sebelum apps; selepas ini hanya apps Flutter yang tinggal → Peringkat 2b W1–W6 | PELAN 3, 3.2, 11, 13 · PROMPT-SESSION W1–W6 · PROSES |
 | 20 Dis 2026 | Pelan susah dibaca (Asas / Pro / Premium ada apa). Reka bentuk pelan **kekal** (beza harga & had; semua modul teras dalam semua pelan; add-on per koperasi) — tambah jadual perbandingan owner & vendor, betulkan teks ciri lalai → W7 | PELAN 14 · PROMPT-SESSION W7 · PROSES |
 | 20 Dis 2026 | "Betulkan" — skrip `verify-*` gagal kerana tarikh seed tetap & Windows XAMPP; kini tarikh relatif dalam ujian, 20/20 lulus | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |
+| 20 Dis 2026 | Jadual pelan asyik "Memuatkan..." — cache JS lama; `asset_version` dinaikkan ke 18, wajib naik setiap perubahan CSS/JS | PELAN 15 · PROMPT-SESSION W7 · PROSES W7 |
